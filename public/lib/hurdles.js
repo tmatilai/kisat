@@ -111,6 +111,7 @@ const HURDLE_COLOURS = {
   vihreä: 'green',
   musta: 'black',
   valkoinen: 'white',
+  punainen: 'red',
 };
 
 function hurdleMarkGlyph(mark) {
