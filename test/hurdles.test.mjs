@@ -111,7 +111,8 @@ assert.deepEqual(hurdleMarkGlyph({ colour: 'musta', symbol: 'ympyrä', size: 'ha
   colour: 'black',
 });
 assert.deepEqual(hurdleMarkGlyph({ colour: 'vihreä', symbol: 'viiva' }), { shape: 'line', colour: 'green' });
-assert.equal(hurdleMarkGlyph({ colour: 'punainen', symbol: 'ympyrä' }), null);
+assert.deepEqual(hurdleMarkGlyph({ colour: 'punainen', symbol: 'viiva' }), { shape: 'line', colour: 'red' });
+assert.equal(hurdleMarkGlyph({ colour: 'oranssi', symbol: 'ympyrä' }), null);
 assert.equal(hurdleMarkGlyph(null), null);
 
 assert.equal(hurdleDistance('M 110m aidat'), 110);

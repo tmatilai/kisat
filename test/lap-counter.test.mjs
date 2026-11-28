@@ -508,6 +508,12 @@ assert.equal(crossingsFor(1500, 325.33), 5);
 assert.ok(Math.abs(firstSegment(1500, 325.33) - 198.68) < 1e-9);
 assert.equal(legCrossings(1200, 300, 4), 1, 'a 4x300 m on 300 m hands over at the line');
 assert.equal(legCrossings(2400, 170, 4), 0, 'a 4x600 m on 170 m does not');
+// A rounded lap (docs/lap-counter.md, "Distance, crossings and the track").
+// (Break on purpose: divide by the stored lap without lapsIn.)
+assert.equal(crossingsFor(1000, 333.3), 3);
+assert.equal(firstSegment(1000, 333.3), 333.3, 'a 1000 m starts at the line');
+assert.equal(crossingsFor(1500, 333.3), 5);
+assert.equal(legCrossings(4000, 333.3, 4), 3, 'a 4x1000 m hands over at the line');
 // (Break on purpose: let isTrackLength take a straight, two laps or a string.)
 for (const n of [400, 200, 170, 300, 325.33, 304.1]) assert.ok(isTrackLength(n), `${n} m`);
 for (const n of [60, 800, '200', NaN, null, undefined]) assert.ok(!isTrackLength(n), `${n}`);

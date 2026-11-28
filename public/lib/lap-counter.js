@@ -58,11 +58,19 @@ function tileDensity(tiles) {
   return tiles <= 8 ? 2 : tiles <= 15 ? 3 : 4;
 }
 
+// Returns the laps in a distance, rounded to whole laps within the rounding of
+// a hall's lap (docs/lap-counter.md, "Distance, crossings and the track").
+function lapsIn(distance, track) {
+  const laps = distance / track;
+  const whole = Math.round(laps);
+  return Math.abs(distance - whole * track) <= whole * 0.5 ? whole : laps;
+}
+
 // Counts the finish-line crossings, the finish included. A 1500 m makes 4 on
 // a 400 m track and 8 on 200 m. A shuttle relay makes one (isShuttleRelay).
 function crossingsFor(length, track = 400, shuttle = false) {
   if (shuttle) return 1;
-  return Math.max(1, Math.ceil(length / track));
+  return Math.max(1, Math.ceil(lapsIn(length, track)));
 }
 
 // Guesses the track from the date until the select overrides it. October to
@@ -256,8 +264,8 @@ const LAP_WINDOW = 3;
 // The opening stretch is not a full lap. A 1500 m on a 400 m track reaches
 // the line first after 300 m, and a 3000 m after 200 m.
 function firstSegment(distance, track) {
-  const rest = distance % track;
-  return rest === 0 ? track : rest;
+  const laps = lapsIn(distance, track);
+  return Number.isInteger(laps) ? track : distance - Math.floor(laps) * track;
 }
 
 function medianOf(xs) {
@@ -271,8 +279,8 @@ function medianOf(xs) {
 // and hands over at the line. A half-right prompt is worse than none.
 function legCrossings(distance, track, legs) {
   if (!(legs > 1) || !(distance > 0) || !(track > 0)) return 0;
-  const legLength = distance / legs;
-  return Number.isInteger(legLength / track) ? legLength / track : 0;
+  const laps = lapsIn(distance / legs, track);
+  return Number.isInteger(laps) ? laps : 0;
 }
 
 // Returns the call for the coming crossing. It counts the laps left after it,

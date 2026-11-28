@@ -67,6 +67,9 @@ Nothing beeps. Every cue is a colour, a movement or a vibration. Android vibrate
 A race's number of crossings is its distance divided by the meet's lap, rounded up. A shuttle relay
 has one crossing. Without a stored lap, the counter uses the season's default (`docs/venues.md`).
 
+A hall's lap length is stored rounded, such as 333.3 for a third of a kilometre, so a distance
+within half a metre per lap of whole laps counts as whole laps.
+
 - **The counter reads the meet's track and never offers it.** A wrong lap count is fixed on the
   competition's page, which needs the network.
 - **A race settled on one crossing records only the finish order and the hand times.** A sprint and

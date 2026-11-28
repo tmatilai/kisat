@@ -418,10 +418,13 @@ export default async function probe({ frame, W, log, ok, wait, groupKey, appJs, 
   };
 
   ok('the select is a kenttä, not a rata', sel()?.getAttribute('aria-label') === 'Kenttä');
+  // The groups' order is venueGroups' (test/venues.test.mjs). (Break on
+  // purpose: label every kenttä's optgroup alike.)
+  const groups = [...sel().children].map((g) => `${g.label}:${[...g.children].map((o) => o.textContent).join(',')}`);
+  log(groups.join('|'));
   ok(
     '...the generic lengths first, then a group per locality',
-    [...sel().children].map((g) => `${g.label}:${[...g.children].map((o) => o.textContent).join(',')}`).join('|') ===
-      'Yleiset:400 m,200 m|Helsinki:Eläintarha,Heteniitty,Liikuntamylly|Tampere:Pirkkahalli|Turku:Kupittaa',
+    groups[0] === 'Yleiset:400 m,200 m' && groups.some((g) => /^Helsinki:.*Eläintarha/.test(g)),
   );
   // A kenttä writes its own key and the length the lap counter reads.
   // (Break on purpose: drop the saveTrack call from the handler.)
