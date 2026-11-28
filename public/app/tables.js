@@ -148,6 +148,7 @@ async function renderHurdleTable({ ages, venueId, open }) {
     ages,
     sheet,
     entry?.length ?? null,
+    venue?.marks,
   );
   const go = (nextAges, nextVenue = venueId) => {
     navigate(tablePageHash('aidat', nextAges, nextVenue, open), { redraw: true });

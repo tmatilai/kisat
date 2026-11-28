@@ -72,17 +72,21 @@ function tablePageSheet(pick, entry = null) {
 
 // Lays out the table per sex and distance, merging consecutive classes on one
 // setting. A setting has its mark (venueTable) or else a taping figure. `sheet`
-// is a `where`, and `length` drops a distance longer than the track.
-function hurdleTableSections(table, ages = [], sheet = null, length = null) {
+// is a `where`, and `length` drops a distance longer than the track. At a
+// distance that `sheet` or `length` leaves out, the settings that the kenttä's
+// `board` paints stay, as a hall's straight can be longer than 60 m.
+function hurdleTableSections(table, ages = [], sheet = null, length = null, board = []) {
   const chosen = ages.filter((a) => Number.isInteger(a));
   const indoor = sheet === 'indoor';
-  const onTrack = (s) => !sheet || !s.where || s.where === 'both' || s.where === sheet;
+  const setups = table?.setups || [];
+  const onSheet = (s) => !sheet || !s.where || s.where === 'both' || s.where === sheet;
+  const fits = (d) => (length == null || d <= length) && setups.some((s) => s.distance === d && onSheet(s));
+  const painted = (s) =>
+    board.some((m) => m.distance === s.distance && m.toFirst === s.toFirst && m.interval === s.interval);
+  const onTrack = (s) => (fits(s.distance) ? onSheet(s) : painted(s));
   const inBand = (a, band) => a >= band[0] && a <= band[1];
   const byGender = (gender) => tableClassRows(table, chosen, gender);
-  const setups = table?.setups || [];
-  const distances = [...new Set(setups.map((s) => s.distance))]
-    .filter((d) => length == null || d <= length)
-    .sort((a, b) => a - b);
+  const distances = [...new Set(setups.map((s) => s.distance))].sort((a, b) => a - b);
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
   const hurdles = ['Female', 'Male'].map((gender) => ({
