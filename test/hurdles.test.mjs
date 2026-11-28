@@ -826,6 +826,16 @@ test('hurdleTableSections', () => {
   assert.deepEqual(dists('indoor', 300), [60, 300]);
   assert.deepEqual(dists('outdoor', 400), [60, 80, 100, 200, 300, 400]);
   assert.equal(dists(null, null).length, 6);
+  // A board adds its settings at a distance that the sheet or the length
+  // leaves out, and no others. (Break on purpose: keep every setting the board
+  // paints.)
+  const paint = (distance, toFirst, interval) => ({ distance, toFirst, interval });
+  const men = (sheet, len, board) => rows(hurdleTableSections(hurdles, [], sheet, len, board).hurdles[1]);
+  assert.deepEqual(
+    [...new Set(men('indoor', 333.3, [paint(110, 13.72, 9.14), paint(400, 45, 35)]).map((r) => r.distance))],
+    [60, 110, 300, 400],
+  );
+  assert.ok(!men('outdoor', 400, [paint(300, 50, 35)]).some((r) => r.distance === 300 && r.categories.includes('M17')));
   // A kenttä's index row picks the sheet by its length, board file or not.
   // (Break on purpose: pick outdoor from 300 m up.)
   assert.equal(tablePageSheet('x', { id: 'x', length: 400 }), 'outdoor');
