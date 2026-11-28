@@ -257,6 +257,7 @@ test('watchEntryAthleteIds/watchTargets/filterEventIds/watchGroups', () => {
       'n4-a',
       'o1-a',
       'p1-a',
+      'pt3-a',
       'q3-a',
       'u1-a',
       'u6-a',
@@ -368,6 +369,7 @@ test('watchEntryAthleteIds/watchTargets/filterEventIds/watchGroups', () => {
       'e56',
       'e57',
       'e58',
+      'e62',
     ]),
     'every individual event a DemU athlete is entered in — each multi-event as its three legs, since ' +
       'that is what the schedule has — plus the relay through the team the club entered',
@@ -408,6 +410,7 @@ test('watchEntryAthleteIds/watchTargets/filterEventIds/watchGroups', () => {
       'e58',
       'e60',
       'e61',
+      'e62',
     ]),
   );
   // Without the club's own team the relay drops out. (Break on purpose: match
@@ -443,6 +446,7 @@ test('watchEntryAthleteIds/watchTargets/filterEventIds/watchGroups', () => {
       'e58',
       'e60',
       'e61',
+      'e62',
     ]),
     "a club's athlete in somebody else's team does not pull that team's relay in — the rest of the club's " +
       'own individual entries still match',

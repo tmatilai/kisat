@@ -132,6 +132,9 @@ any other measurement goes.
   attempt. In a vertical jump, the index counts three per entry in that athlete's `Attempts[]`. Both
   fields are `0` and `-1` once the heat is over. At one meet, they were `0` and `-1` during every
   heat as well (2026-11).
+- **A meet can publish a club series' points as a field event.** Each row is a club entered as an
+  athlete with no licence, with the club's name as its `Name` and the points as its one attempt. The
+  round stays in `Progress` while the points change (2026-11).
 
 ## Combined events (moniottelu)
 

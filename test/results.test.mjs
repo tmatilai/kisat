@@ -617,6 +617,9 @@ test('fieldAttemptOrder', () => {
     "a multi-event leg's three attempts end there",
   );
 
+  // A club series' points have no turns.
+  assert.equal(fieldAttemptOrder(heatOf('e62'), false, { live: true }).size, 0);
+
   // The bar is 160, where kj5 has no entry yet. Every athlete's first try at
   // 160 comes before kj1's second.
   const barHeat = heatOf('e61');

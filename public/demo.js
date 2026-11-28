@@ -934,6 +934,16 @@ const DEMO_STARTS = [
     status: 'Progress',
     ts: demoTs(16, 30),
   },
+  // A club series' points (docs/tuloslista-api.md, "Field events")
+  {
+    eventId: 'e62',
+    roundId: 'r62',
+    event: 'Pistetilanne Finaali',
+    round: 'Loppukilpailu',
+    category: 'Field',
+    status: 'Progress',
+    ts: demoTs(17, 0),
+  },
 ];
 
 // Every event carries Enrollments unless nobody entered it, as the API keeps
@@ -3564,6 +3574,44 @@ DEMO_EVENTS.e61 = {
           ActiveAllocationId: 9615,
           ActiveAllocationAttemptIndex: 6,
         },
+      ],
+      {},
+      'Progress',
+    ),
+  ],
+};
+
+const DEMO_CLUB_POINTS = [
+  // [id, draw, org, points, rank]
+  ['pt1', 1, DEMO_ORG_TEKI, '225.00', 2],
+  ['pt2', 2, DEMO_ORG_NAVA, '80.00', 4],
+  ['pt3', 3, DEMO_ORG_DEMU, '298.00', 1],
+  ['pt4', 4, DEMO_ORG_MALV, '202.00', 3],
+];
+
+DEMO_EVENTS.e62 = {
+  Name: 'Pistetilanne Finaali',
+  EventCategory: 'Field',
+  EventSubCategory: 'HorizontalJump',
+  EventType: { Category: 'Field', SubCategory: 'HorizontalJump', Name: 'Pituus' },
+  Enrollments: DEMO_CLUB_POINTS.map(([id, , org]) => demoEnrollment(id, null, org.name, org)),
+  Rounds: [
+    demoRound(
+      'r62',
+      'Loppukilpailu',
+      0,
+      demoTs(17, 0),
+      [
+        demoHeat(
+          1,
+          DEMO_CLUB_POINTS.map(([id, draw, org, points, rank]) => {
+            const row = demoFieldAlloc(id, draw, null, org.name, org.name, org.short, [[points]], {
+              result: points,
+              rank,
+            });
+            return { ...row, Athletes: row.Athletes.map((a) => ({ ...a, LicenseId: null })) };
+          }),
+        ),
       ],
       {},
       'Progress',

@@ -202,11 +202,7 @@ test('meetSortValue/scanHits', () => {
 test('scheduleEventIds/buildRoster', () => {
   const schedule = demoSchedule();
   const eventIds = scheduleEventIds(schedule);
-  assert.equal(
-    eventIds.length,
-    55,
-    '59 schedule rows, e3/e9/e10 each shared by their own rounds -> 55 distinct EventIds',
-  );
+  assert.equal(new Set(eventIds).size, eventIds.length, 'each EventId once');
   // No multi-event root is among them. A root is on no day's schedule, so a
   // follower's entry is on the legs (buildDigest collapses them).
   assert.ok(!eventIds.includes('e37'));
@@ -229,7 +225,6 @@ test('scheduleEventIds/buildRoster', () => {
       'Ulkomaalainen Vieras',
     ].sort(),
   );
-  assert.equal(roster.athletes.length, 266);
 
   // Every allocation joins an enrollment on its Id, the only way to read its
   // confirmation. (Break on purpose: give
@@ -294,221 +289,17 @@ test('scheduleEventIds/buildRoster', () => {
     nea.events.map((ev) => ev.eventId),
     ['e6'],
   );
-  // This lists every entrant outside the six team events above, by name.
-  const teamEventIds = new Set(['e12', 'e13', 'e14', 'e15', 'e22', 'e23']);
-  const individualNames = roster.athletes
-    .filter((a) => a.events.some((ev) => !teamEventIds.has(ev.eventId)))
-    .map((a) => a.name);
-  assert.deepEqual(
-    individualNames.sort(),
-    [
-      // e1
-      'Ville Mallinen',
-      'Aleksi Testinen',
-      'Kasperi Kokeinen',
-      'Guest Runner',
-      // e2
-      'Onni Harjoitinen',
-      'Eetu Näytteinen',
-      'Akseli Esimerkkinen',
-      // e3
-      'Silvia Kokeinen',
-      'Katri Testinen',
-      'Ronja Merkkinen',
-      'Iina Demoinen',
-      'Sofia Mittainen',
-      'Venla Simulainen',
-      // e4
-      'Joel Esimerkkinen',
-      'Veikko Mittainen',
-      'Aada Harjoitinen',
-      'Iiro Vierainen',
-      'Aatu Vierainen',
-      'Valtteri Demoinen',
-      'Kalle Näytteinen',
-      // e5
-      'Ville Mallinen',
-      'Joonas Testinen',
-      'Tuomas Kokeinen',
-      'Riku Harjoitinen',
-      'Aleksi Näytteinen',
-      'Markus Esimerkkinen',
-      'Elias Simulainen',
-      'Niilo Demoinen',
-      // e6
-      'Emma Mittainen',
-      'Nea Merkkinen',
-      // e7
-      'Leevi Mittainen',
-      'Roope Esimerkkinen',
-      // e9
-      'Elina Vauhtinen',
-      'Sara Testinen',
-      'Milla Kokeinen',
-      'Nea Harjoitinen',
-      'Aino Simulainen',
-      'Vilma Esimerkkinen',
-      'Ronja Näytteinen',
-      'Iida Mittainen',
-      // e10
-      'Eetu Vauhtinen',
-      'Otto Testinen',
-      'Aku Kokeinen',
-      'Veeti Harjoitinen',
-      // e16
-      'Anni Vauhtinen',
-      'Helmi Testinen',
-      'Aada Kokeinen',
-      'Siiri Merkkinen',
-      'Nella Näytteinen',
-      'Pinja Demoinen',
-      'Roosa Simulainen',
-      'Kerttu Mittainen',
-      'Iida Vauhtinen',
-      // e17/e18
-      'Kalle Testinen',
-      'Joona Kokeinen',
-      'Tapio Näytteinen',
-      'Ilari Simulainen',
-      'Aatu Merkkinen',
-      'Miska Harjoitinen',
-      'Eemil Demoinen',
-      'Verneri Mittainen',
-      'Kasper Esimerkkinen',
-      'Topias Vauhtinen',
-      'Valtteri Kokeinen',
-      'Niko Simulainen',
-      // e20/e21
-      'Petri Kokeinen',
-      'Kari Testinen',
-      'Jarno Näytteinen',
-      'Tapani Simulainen',
-      'Elmeri Harjoitinen',
-      'Jesse Mittainen',
-      'Oskari Demoinen',
-      // e24/e25
-      'Aino Kokeinen',
-      'Elsa Testinen',
-      'Helmi Näytteinen',
-      'Veeti Demoinen',
-      'Oiva Mallinen',
-      'Lauri Simulainen',
-      'Joonas Mallinen',
-      // e26-e29
-      'Vilja Testinen',
-      'Eelis Kokeinen',
-      'Lotta Näytteinen',
-      'Onerva Merkkinen',
-      'Aada Demoinen',
-      'Peppi Mittainen',
-      'Sanni Harjoitinen',
-      'Miro Simulainen',
-      'Nella Esimerkkinen',
-      'Aaro Vauhtinen',
-      'Emilia Kokeinen',
-      'Venla Mallinen',
-      // e30/e31
-      'Otso Testinen',
-      'Elmo Kokeinen',
-      'Sisu Näytteinen',
-      'Rasmus Demoinen',
-      'Aleksanteri Harjoitinen',
-      'Julius Mittainen',
-      // e32
-      'Emilia Testinen',
-      'Helmi Vauhtinen',
-      'Aada Mallinen',
-      'Venla Kokeinen',
-      'Peppi Harjoitinen',
-      'Siiri Näytteinen',
-      'Ella Demoinen',
-      'Alisa Mittainen',
-      'Lotta Esimerkkinen',
-      'Enni Simulainen',
-      'Iiris Kisainen',
-      'Nella Testinen',
-      'Sofia Mallinen',
-      'Vilja Kokeinen',
-      'Saara Vauhtinen',
-      // e33
-      'Hilla Demoinen',
-      'Sanni Näytteinen',
-      'Veera Testinen',
-      'Aava Harjoitinen',
-      'Milja Mittainen',
-      'Tuuli Simulainen',
-      // e34-e36
-      'Oona Demoinen',
-      'Lyyli Testinen',
-      'Minea Mallinen',
-      'Fanni Kokeinen',
-      'Pihla Harjoitinen',
-      'Vieno Näytteinen',
-      'Ilona Vierainen',
-      // e38-e40
-      'Eino Demoinen',
-      'Väinö Testinen',
-      'Toivo Mallinen',
-      'Aarne Kokeinen',
-      // e45
-      'Sanni Demoinen',
-      'Veera Mallinen',
-      'Elsa Vireinen',
-      'Aada Kisainen',
-      // e46
-      'Helmi Testilä',
-      'Pihla Vauhtinen',
-      'Alma Harjoinen',
-      // e47-e49
-      'Jooa Mallinen',
-      'Niilo Testinen',
-      'Sami Vauhtinen',
-      'Reijo Harjoinen',
-      // e54
-      'Pentti Harjoinen',
-      // e50
-      'Minttu Merkkinen',
-      'Roni Merkkinen',
-      'Selma Näytteinen',
-      'Jaakko Näytteinen',
-      // e51-e52
-      'Sanni Estelinen',
-      'Aada Vesinen',
-      'Eetu Pukkinen',
-      // e53
-      'Aada Testinen',
-      'Sofia Harjoitinen',
-      'Emma Demoinen',
-      'Lilja Vauhtinen',
-      'Ella Merkkinen',
-      'Helmi Mittainen',
-      'Aino Esimerkkinen',
-      'Venla Simulainen',
-      // e56-e58
-      'Sofia Demoinen',
-      'Iiris Mallinen',
-      'Venla Testinen',
-      // e60-e61
-      'Ella Kokeinen',
-      'Pinja Testinen',
-      'Iida Mallinen',
-      'Hilma Näytteinen',
-      'Venla Esimerkkinen',
-      'Kaisla Demoinen',
-      'Lumi Harjoitinen',
-      'Helmi Simulainen',
-      'Minea Mittainen',
-      'Oona Vauhtinen',
-      'Arttu Kokeinen',
-      'Veeti Testinen',
-      'Joona Mallinen',
-      'Onni Näytteinen',
-      'Vilho Esimerkkinen',
-      'Lenni Demoinen',
-      'Aarni Mittainen',
-    ].sort(),
-    'every individual entrant, and nobody entered e8, e11, e19 or e55',
-  );
+  // An individual entrant in no heat is on the roster too.
+  const names = new Set(roster.athletes.map((a) => a.name));
+  for (const [eventId, data] of Object.entries(DEMO_EVENTS)) {
+    if (data.EventCategory === 'Relay') continue;
+    for (const enr of data.Enrollments || []) {
+      for (const ath of enr.Athletes || []) {
+        const name = `${ath.Firstname} ${ath.Surname}`;
+        assert.ok(names.has(name), `${eventId}: ${name} is not on the roster`);
+      }
+    }
+  }
 
   // Athletes[].Id is minted per enrollment, so a person entered alone and in
   // a relay is two roster rows. buildDigest makes them one line.

@@ -525,8 +525,8 @@ test('isFinalRound/medalFor/followedRows/medalistBoxes/medalTable', () => {
   assert.deepEqual(
     piiriEntries(schedule, everything, DEMO_DISTRICTS),
     [
-      ['demy', 74],
-      ['maly', 60],
+      ['demy', 76],
+      ['maly', 62],
       [null, 27],
     ],
     'a person once, a club in no piiri under null',
