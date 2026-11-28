@@ -424,15 +424,14 @@ const MAX_ATTEMPTS = 6;
 
 // Returns the next three attempts of a field heat in progress as a Map from a
 // row's Id to { n, slot }. `n` is the attempt's place in the order. `slot` is
-// its column: the attempt's index in a throw or a horizontal jump, and the bar
-// in cm in a vertical jump. The order starts at the athlete whose turn it is,
-// read from ActiveAllocationId (docs/tuloslista-api.md, "Field events"). That
-// athlete is first until their attempt has a result. If the heat has no
-// ActiveAllocationId and the round is `live`, the order starts after the latest
-// attempt. In a multi-event `leg`, each athlete has three attempts in a throw
-// or a horizontal jump, and other meets give more (2026-11).
+// its column: the attempt's index, or the bar in cm in a vertical jump. The
+// order starts at ActiveAllocationId, which the API can leave unset during a
+// `live` round (docs/tuloslista-api.md, "Field events"). A multi-event `leg`
+// gives each athlete three attempts in a throw or a horizontal jump (2026-11).
+// A heat whose rows are clubs holds a club series' points and has no order.
 function fieldAttemptOrder(heat, vertical, { leg = false, live = false } = {}) {
   const rows = heat?.Allocations || [];
+  if (rows.length && rows.every((a) => a.Name && a.Name === a.Organization?.Name)) return new Map();
   const active = rows.find((a) => a.AllocId != null && a.AllocId === heat?.ActiveAllocationId);
   const index = heat?.ActiveAllocationAttemptIndex ?? -1;
   let next = [];

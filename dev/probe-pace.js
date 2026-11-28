@@ -51,11 +51,11 @@ export default async function probe({ W, log, ok, groupKey, appJs, settle }) {
   const first = take();
   log(`first render: ${first.length}: ${first.join(' ')}`);
   ok('the first render fetches each document once', first.length === new Set(first).size);
-  ok('and fetches the day', first.length === 45);
+  ok('and fetches the day', first.length === 46);
 
   // 25 s later, only the followed rounds in progress are due.
   // (Break on purpose: pass loadDay's store no followed ids, and this fetches
-  // all 45. Pass it an empty set, and this fetches none.)
+  // all 46. Pass it an empty set, and this fetches none.)
   const tick = await refreshAt(25_000);
   log(`at 0:25: ${tick.join(' ')}`);
   ok('a refresh 25 s later fetches the 6 followed events in progress', tick.join(' ') === 'e16 e18 e32 e35 e60 e61');

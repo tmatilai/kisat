@@ -1165,8 +1165,6 @@ function attemptNext(n) {
   return el('span', { class: n === 1 ? 'att-next att-now' : 'att-next', 'aria-label': `${n}. vuorossa` }, String(n));
 }
 
-// Returns a row's place in the order if its next attempt is in column `slot`,
-// and null otherwise.
 function nextAt(attemptOrder, a, slot) {
   const o = attemptOrder.get(a.Id);
   return o?.slot === slot ? o.n : null;
