@@ -80,31 +80,27 @@ const juoksut = SITE_MODE === 'juoksut' ? await import('./hurdles.js') : null;
 
 // --- The meet view (/c/<compId>) ---
 
-// The schedule view shows one day at a time, with the day in the route. What
-// it shows comes from the meet's stored view state (viewStateFor), never from
-// the URL, so every back target to it is a constant (docs/architecture.md,
-// "Back targets and scroll").
+// Renders one day of a meet from the stored view state, never from the URL
+// (docs/architecture.md, "Back targets and scroll").
 async function renderComp(compId, wantedDate) {
   const seq = renderSeq;
   setHelp(null);
 
   const state = viewStateFor(compId);
-  // The back target is set before the fetches, as it needs only local state.
-  // With the quick-filter on, the header's `‹` only closes the filter.
+  // Needs only local state, so it is set before the fetches.
   setBack(state.focus ? `/c/${compId}` : '/', state.focus ? () => closeFocusFilter(compId) : null);
   const [props, schedule, filter, cup, listed] = await Promise.all([
     fetchCompProps(compId),
     fetchSchedule(compId),
     resolveFilter(compId, state),
-    // The meet body says whether this is a cup meet (docs/views.md,
-    // "The club cup").
+    // Marks a cup meet (docs/views.md, "The club cup").
     fetchMeetBody(compId),
     listedRow(compId),
   ]);
   if (seq !== renderSeq) return;
   const compName = props?.Competition?.Name || `Kilpailu ${compId}`;
   const allDays = scheduleDays(schedule);
-  // A demo is not remembered, so home never lists it under Viimeksi katsotut.
+  // Keeps demos out of home's Viimeksi katsotut.
   if (!isDemoId(compId)) rememberComp(compId, compName, dateRange(allDays), allDays);
   setCupMeetSeen(cup?.cup ? compId : null);
 
@@ -119,23 +115,22 @@ async function renderComp(compId, wantedDate) {
   const { date } = day;
 
   const title = `${compName} · ${dateRange(allDays)}`;
-  // The medal table and the scopes sheet belong to the meet, so the title menu
-  // carries them (docs/views.md, "Medals"). Both modes offer the
-  // scopes sheet.
+  // The title menu holds the meet's own pages (docs/views.md, "Medals").
   const piiriRow = { label: SCOPES_SHEET_TITLE, onclick: () => openPiiriSheet(compId) };
   const officialRows = officialMenuRows(listed, compId);
   if (SITE_MODE === 'kisat')
     setTitleMenu(title, [{ label: 'Mitalitaulukko', href: medalsPath(compId) }, piiriRow, ...officialRows]);
   else setTitleMenu(title, [piiriRow, ...officialRows]);
-  // The scroll key uses the resolved day, because /c/<id> and its default day
-  // are the same list. The quick-filter's shorter list gets a key of its own
+  const latestOffered = day.listFiltered && date === today;
+  // Keyed by the resolved day, as /c/<id> and its default day are one list
   // (docs/architecture.md, "Back targets and scroll").
   setScrollKey(
-    `comp:${compId}:${date}${state.focus ? `:${state.focus.kind === 'club' ? 's' : 'a'}${state.focus.id}` : ''}`,
+    shownCompMode(state, latestOffered) === 'latest'
+      ? null
+      : `comp:${compId}:${date}${state.focus ? `:${state.focus.kind === 'club' ? 's' : 'a'}${state.focus.id}` : ''}`,
   );
 
-  // The kenttä select, in Juoksut mode only, feeds the lap counter and the
-  // hurdle lines (docs/venues.md).
+  // The kenttä feeds the lap counter and the hurdle lines (docs/venues.md).
   let trackPick = null;
   if (juoksut) {
     const track = await juoksut.trackSelect(compId, parseTs(day.dayGroups[0].ts));
@@ -157,7 +152,6 @@ async function renderComp(compId, wantedDate) {
     });
   }
 
-  const latestOffered = day.listFiltered && date === today;
   const loaded = await loadDay(compId, day, { state, schedule, props, runOnly, latestOffered });
   if (seq !== renderSeq) return;
   appEl.replaceChildren(...drawDay(compId, day, loaded, { state, filter, cup, trackPick, allDays, latestOffered }));

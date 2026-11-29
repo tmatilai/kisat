@@ -190,21 +190,18 @@ function shownCompMode(state, latestOffered) {
   return mode === 'latest' && !latestOffered ? 'watched' : mode;
 }
 
-// The schedule view's filter row carries the chip and the mode toggle
-// (docs/architecture.md, "The filter bar"). Home passes filterActive false and
-// no track picker, so only the chip renders there.
+// The Watch chip and the mode toggle (docs/architecture.md, "The filter bar").
 // `latest`, as { unseen }, offers Uusimmat (docs/views.md, "Uusimmat").
 function filterBar(compId, state, filter, filterActive, trackPick = null, latest = null) {
   const bar = el('div', { class: 'filter-bar' });
-  // Juoksut mode has no follow-lists (viewStateFor), so this slot picks
-  // categories. The meet's track picker goes at the far end of the same row.
+  // Juoksut mode has no follow-lists (viewStateFor).
   if (SITE_MODE === 'juoksut') {
     const setCats = (c) => () => {
       setViewCats(compId, c);
       render();
     };
     bar.append(
-      // The label is Ratalajit (RUN_CATEGORIES), as "Juoksut" names the mode.
+      // Not "Juoksut", which names the mode.
       segControl('Näytä', [
         { label: 'Ratalajit', pressed: state.cats === 'run', onclick: setCats('run') },
         { label: 'Kaikki', pressed: state.cats === 'all', onclick: setCats('all') },
@@ -214,8 +211,6 @@ function filterBar(compId, state, filter, filterActive, trackPick = null, latest
     return bar;
   }
   if (state.focus) {
-    // A person and a club get the same chip, and only the ×'s aria-label names
-    // the kind.
     const club = state.focus.kind === 'club';
     bar.append(
       el(
@@ -246,8 +241,7 @@ function filterBar(compId, state, filter, filterActive, trackPick = null, latest
       ),
     );
   } else {
-    // The ▾ promises a menu, not a dialog (docs/style.md,
-    // "A menu is not a dialog"). The menu opens at the chip (openMenu).
+    // (docs/style.md, "A menu is not a dialog")
     const chip = el(
       'button',
       {
@@ -260,10 +254,9 @@ function filterBar(compId, state, filter, filterActive, trackPick = null, latest
     bar.append(chip);
   }
   if (filterActive) {
-    // The toggle shows the quick-filter's own mode while one is set, and the
-    // Watch's otherwise (compViewMode, lib/routes.js).
     const mode = shownCompMode(state, !!latest);
     const setMode = (m) => () => {
+      saveScroll();
       setViewMode(compId, m);
       render();
     };

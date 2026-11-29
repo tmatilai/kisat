@@ -1,11 +1,11 @@
-// Checks Uusimmat on the day list (docs/views.md, "Uusimmat"). The demo never
-// changes, so the probe makes a change by editing the stored snapshot. The
-// stubbed Watch follows the demo's club, because its athletes have marks.
+// Checks Uusimmat (docs/views.md, "Uusimmat"). The demo never changes, so the
+// probe edits the stored snapshot. The Watch follows the demo's club, whose
+// athletes have marks.
 //   dev/probe.html?probe=probe-latest
-export default async function probe({ D, W, log, ok, appJs, demoJs, settle }) {
+export default async function probe({ D, W, log, ok, appJs, demoJs, settle, back }) {
   for (const k of ['kisatCompView', 'kisatLatest']) W.localStorage.removeItem(k);
-  // The clock stands at 23:00, after every demo start, so every document with
-  // a mark has a Last-Modified (demoModifiedAt, demo.js).
+  // 23:00 is after every demo start, so every document with a mark has a
+  // Last-Modified (demoModifiedAt, demo.js).
   const late = new W.Date();
   late.setHours(23, 0, 0, 0);
   const realNow = W.Date.now;
@@ -29,7 +29,7 @@ export default async function probe({ D, W, log, ok, appJs, demoJs, settle }) {
   await settle();
 
   // --- The first render guesses every time ---
-  // The demo is dated today (demo.js), so its day list offers Uusimmat.
+  // The demo is dated today (demo.js).
   ok('the day list offers Uusimmat today', !!segBtn('Uusimmat'));
   const [dayKey] = Object.keys(stored());
   const keys = Object.keys(stored()[dayKey]?.lines || {});
@@ -41,9 +41,8 @@ export default async function probe({ D, W, log, ok, appJs, demoJs, settle }) {
   ok('a guess lights no dot', !D.querySelector('.seg-dot'));
 
   // --- A change found in Seuratut ---
-  // The changed line shares its round with another followed line, so the
-  // row has a line to dim. The change is older than LATEST_FRESH_MS, so only
-  // the previous visit marks it.
+  // A round of two followed lines leaves a line to dim. The change is older
+  // than LATEST_FRESH_MS, so only the previous visit marks it.
   const round = (k) => k.split(':')[0];
   const changed = keys.find((k) => keys.some((o) => o !== k && round(o) === round(k)));
   ok('the demo has a round of two followed lines', !!changed);
@@ -66,10 +65,8 @@ export default async function probe({ D, W, log, ok, appJs, demoJs, settle }) {
     'and tints that row alone',
     rows[0].classList.contains('watched') && rows.slice(1).every((r) => !r.classList.contains('watched')),
   );
-  // The left column is the start's time, as in the other modes, and the class
-  // line gives the change's age. The key in the row's link holds the start's
-  // time. (Break on purpose: pass rowHeadParts the change's time as the row's
-  // time.)
+  // The row's link key holds the start's time. (Break on purpose: pass
+  // rowHeadParts the change's time.)
   const startTime = (r) => {
     const t = new W.Date(decodeURIComponent(r.getAttribute('href')).split('/g/')[1].split('|')[0]);
     return `${String(t.getHours()).padStart(2, '0')}.${String(t.getMinutes()).padStart(2, '0')}`;
@@ -81,9 +78,9 @@ export default async function probe({ D, W, log, ok, appJs, demoJs, settle }) {
     rows.every((r) => r.querySelector('.row-time')?.textContent === startTime(r)),
   );
   ok('and the age of the change', sub(rows[0]).endsWith(' · 20 min sitten'));
-  // A row whose change came before the first render shows the age of the
-  // document's Last-Modified (demoModifiedAt, demo.js). (Break on purpose: stop
-  // setting lastModified for a demo document in fetchJson.)
+  // A change from before the first render has its document's Last-Modified.
+  // (Break on purpose: stop setting lastModified for a demo document in
+  // fetchJson.)
   ok(
     'and every other row the age of its last write',
     rows.slice(1).every((r) => / t sitten$/.test(sub(r))),
@@ -104,8 +101,7 @@ export default async function probe({ D, W, log, ok, appJs, demoJs, settle }) {
 
   // --- A new field line's attempts ---
   // An attempt can leave a field line's best mark as it was, so a new field
-  // line lists its attempts. The track line changed above is still new, and
-  // lists none.
+  // line lists its attempts. The new track line lists none.
   const fieldRounds = new Set(
     Object.values(demoJs.DEMO_EVENTS)
       .filter((e) => e.EventCategory === 'Field')
@@ -132,6 +128,31 @@ export default async function probe({ D, W, log, ok, appJs, demoJs, settle }) {
     'and marks the newest',
     series[0]?.lastElementChild?.classList.contains('att-new') && series[0].querySelectorAll('.att-new').length === 1,
   );
+
+  // --- The scroll position on a mode tab ---
+  // The tabs are at the top of the page.
+  const openFirstStart = async () => {
+    appJs.navigate(D.querySelector('#app > .list > a.row').getAttribute('href'));
+    await settle();
+    await back();
+  };
+  await press('Koko päivä');
+  W.scrollTo(0, 600);
+  ok('Koko päivä scrolls to 600', W.scrollY === 600);
+  await openFirstStart();
+  ok('back from a start keeps the position', W.scrollY === 600);
+  W.scrollTo(0, 0);
+  await press('Seuratut');
+  log(`Seuratut: y ${W.scrollY}`);
+  // (Break on purpose: drop saveScroll from setMode in filterBar.)
+  ok('a tab at the top opens the next mode at the top', W.scrollY === 0);
+  await press('Uusimmat');
+  W.scrollTo(0, 200);
+  ok('Uusimmat scrolls to 200', W.scrollY === 200);
+  await openFirstStart();
+  log(`Uusimmat after a start: y ${W.scrollY}`);
+  // (Break on purpose: give Uusimmat a scroll key in renderComp.)
+  ok('Uusimmat opens at the top', W.scrollY === 0);
 
   demoJs.DEMO_WRITES.clear();
   W.Date.now = realNow;
