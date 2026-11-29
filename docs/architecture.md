@@ -163,7 +163,8 @@ Rules:
   never depends on how the reader got to the view. When the quick-filter is on, `‹` closes the
   filter instead and stays on the view.
 - **Scroll positions are keyed per rendered view, not per URL.** Two URLs can show the same list,
-  and the quick-filter's shorter list keeps a scroll position of its own.
+  and the quick-filter's shorter list keeps a scroll position of its own. The day list's modes share
+  one position, so a mode tab saves it first. `Uusimmat` keeps none and opens at the top.
 
 ## Layers
 
