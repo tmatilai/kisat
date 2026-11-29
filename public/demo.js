@@ -73,6 +73,8 @@ function demoRunner(id, lane, bib, name, club, short, opts = {}) {
       },
     ],
     Organization: demoOrg(club, short),
+    // A track row's Attempts[] holds its result alone (2026-11).
+    Attempts: opts.result ? [{ Line1: opts.result, Line2: null }] : null,
     Result: opts.result || null,
     ResultRank: opts.rank ?? null,
     HeatRank: opts.heatRank ?? opts.rank ?? null,

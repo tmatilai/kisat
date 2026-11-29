@@ -6,6 +6,7 @@ import {
   LATEST_FRESH_MS,
   LATEST_TTL_MS,
   latestAge,
+  latestAttempts,
   latestFingerprint,
   latestFresh,
   latestLineKey,
@@ -131,6 +132,36 @@ test('markLatestSeen: a line is new since the previous visit', () => {
   assert.equal(latestFresh(during, later.seenAt, later.visit), false, 'a change during the visit has the plain window');
   assert.equal(latestFresh({ ...change, approx: true }, back.seenAt, back.visit), false, 'a guess is never new');
   assert.equal(updateLatest(later, [], t0 + 61 * MIN).visit, later.visit, 'updateLatest keeps the visit');
+});
+
+test('latestAttempts: the series under a new field line', () => {
+  // ku9 has fouled and passed since its best. (Break on purpose: drop the
+  // filter, and the empty attempt slot of a row in progress shows.)
+  const ku9 = rows.find((a) => a.Id === 'ku9');
+  assert.deepEqual(
+    latestAttempts({ ...ku9, Attempts: [...ku9.Attempts, { Line1: '', Line2: null }] }, data, round).map(
+      (x) => `${x.label} ${x.att.Line1}`,
+    ),
+    ['1 10.31', '2 x', '3 x', '4 -'],
+  );
+  // A vertical jump lists its last LATEST_BARS bars by height. (Break on
+  // purpose: drop the slice.)
+  const d1 = DEMO_EVENTS.e4.Rounds[0].Heats[0].Allocations.find((a) => a.Id === 'd1');
+  const higher = { ...d1, Attempts: [...d1.Attempts, { Line1: '200', Line2: 'xx' }] };
+  assert.deepEqual(
+    latestAttempts(higher, DEMO_EVENTS.e4, DEMO_EVENTS.e4.Rounds[0]).map((x) => `${x.label} ${x.pattern}`),
+    ['1.85 o', '1.90 xo', '1.95 xxo', '2.00 xx'],
+  );
+  // A track row's one attempt is its result. (Break on purpose: drop the test
+  // of the event's category.)
+  const sprint = DEMO_EVENTS.e9.Rounds[0].Heats[0].Allocations.find((a) => a.Result);
+  assert.deepEqual(sprint.Attempts, [{ Line1: sprint.Result, Line2: null }]);
+  assert.deepEqual(latestAttempts(sprint, DEMO_EVENTS.e9, DEMO_EVENTS.e9.Rounds[0]), [], 'a track line has no series');
+  // d6 did not start, which the API marks on the opening bar. (Break on
+  // purpose: drop the DNS test.)
+  const d6 = DEMO_EVENTS.e4.Rounds[0].Heats[0].Allocations.find((a) => a.Id === 'd6');
+  assert.deepEqual(d6.Attempts, [{ Line1: '180', Line2: 'DNS' }]);
+  assert.deepEqual(latestAttempts(d6, DEMO_EVENTS.e4, DEMO_EVENTS.e4.Rounds[0]), [], 'its mark already says DNS');
 });
 
 test('latestAge', () => {

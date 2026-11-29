@@ -4,6 +4,7 @@ import { dateRange, parseTs, scheduleDays } from '../lib/dates.js';
 import { meetDay } from '../lib/day.js';
 import {
   latestAge,
+  latestAttempts,
   latestFingerprint,
   latestFresh,
   latestLineKey,
@@ -48,6 +49,8 @@ import {
   clubNameLink,
   confirmDeadline,
   filterBar,
+  ladderCardAttempt,
+  ladderCardHeight,
   openPiiriSheet,
   qualBadgeEl,
   relayLegEls,
@@ -683,10 +686,27 @@ function latestRows(compId, { starts, snapshot, now }) {
       el(
         'div',
         { class: 'watch-row-athletes' },
-        items.map((x) => x.line),
+        items.flatMap((x) => (fresh.includes(x) ? [x.line, latestSeries(x)] : [x.line])),
       ),
     );
   });
+}
+
+// Draws a new field line's attempts under it, the older ones dimmed, so that
+// the change shows when the best mark stays. A jump's wind is left out, as it
+// would not fit a phone.
+function latestSeries({ alloc, data, round }) {
+  const series = latestAttempts(alloc, data, round);
+  if (!series.length) return null;
+  return el(
+    'div',
+    { class: 'latest-attempts' },
+    series.map(({ label, att, pattern }, i) => {
+      const chip = att ? ladderCardAttempt(label, { ...att, Line2: null }) : ladderCardHeight(label, pattern);
+      if (i === series.length - 1) chip.classList.add('att-new');
+      return chip;
+    }),
+  );
 }
 
 // --- The followed athletes' lines ---
@@ -762,6 +782,8 @@ async function groupLines(g, eventIds, targets, store, compId, startsAt) {
         modifiedAt,
         g,
         alloc: m.alloc,
+        data: d.data,
+        round: d.round,
         line: watchAllocLine(g.entries.length > 1 ? d.label : '', m, d, line),
       }));
       const lines = items.map((x) => x.line);

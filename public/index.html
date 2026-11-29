@@ -1713,6 +1713,19 @@
       .watch-row-athlete.latest-old {
         opacity: 0.5;
       }
+      /* A new line's attempts in Uusimmat. The padding is the line's first
+         column and its gap, so the attempts start under the name
+         (.watch-row-athlete). */
+      .latest-attempts {
+        display: flex;
+        flex-wrap: wrap;
+        column-gap: 10px;
+        padding-left: 36px;
+        font-size: 12px;
+      }
+      .latest-attempts .att-item:not(.att-new) {
+        opacity: 0.55;
+      }
       .watch-row-athletes {
         display: flex;
         flex-direction: column;

@@ -1320,6 +1320,57 @@ function qualBadgeEl(a, round) {
   return el('span', { class: pending ? 'q-badge q-badge-pending' : 'q-badge' }, ` ${q}`);
 }
 
+// --- A field athlete's attempts ---
+
+// Returns the class and text for an attempt that is a mark, a foul ("x") or a
+// pass ("-").
+function attemptMarkParts(att) {
+  const mark = att.Line1;
+  return {
+    cls: mark === 'x' ? 'att-x' : mark === '-' ? 'att-pass' : 'att-mark',
+    text: mark === 'x' ? 'X' : mark || '—',
+  };
+}
+
+// Draws an attempt still to come as its place in the order (fieldAttemptOrder,
+// lib/results.js).
+function attemptNext(n) {
+  return el('span', { class: n === 1 ? 'att-next att-now' : 'att-next', 'aria-label': `${n}. vuorossa` }, String(n));
+}
+
+// Draws an attempt as a chip of a phone card, labelled with the attempt's
+// number, as attemptCell draws it in the table.
+function ladderCardAttempt(label, att, next = null) {
+  if (next && !att?.Line1) {
+    return el('span', { class: 'att-item' }, el('span', { class: 'att-n' }, label), attemptNext(next));
+  }
+  const { cls, text } = attemptMarkParts(att);
+  return el(
+    'span',
+    { class: 'att-item' },
+    el('span', { class: 'att-n' }, label),
+    el('span', { class: cls }, text),
+    att.Line2 ? el('span', { class: 'att-wind' }, att.Line2) : null,
+  );
+}
+
+// A bar's pattern ("xo") reads as cleared once it holds an "o".
+function barPatternEl(pattern) {
+  return el('span', { class: pattern.includes('o') ? 'att-mark' : 'att-x' }, pattern);
+}
+
+// Draws a bar's pattern as a chip of a vertical jump card, labelled with the
+// height. The bar of the athlete's next try may have no pattern yet.
+function ladderCardHeight(label, pattern, next = null) {
+  return el(
+    'span',
+    { class: 'att-item' },
+    el('span', { class: 'att-n' }, label),
+    pattern ? barPatternEl(pattern) : null,
+    next ? attemptNext(next) : null,
+  );
+}
+
 // --- The championships a page counts ---
 
 // A scope's name on a row. A piiri's short name follows its name, muted.
@@ -1478,11 +1529,16 @@ export {
   activateWatchLink,
   ageChips,
   athleteNameLink,
+  attemptMarkParts,
+  attemptNext,
+  barPatternEl,
   closeFocusFilter,
   clubNameLink,
   confirmDeadline,
   copyAppLink,
   filterBar,
+  ladderCardAttempt,
+  ladderCardHeight,
   openPiiriSheet,
   qualBadgeEl,
   relayLegEls,
