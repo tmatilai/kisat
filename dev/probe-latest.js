@@ -102,6 +102,37 @@ export default async function probe({ D, W, log, ok, appJs, demoJs, settle }) {
   // (Break on purpose: drop the seenAt write from trackLatest.)
   ok('the dot is gone once Uusimmat was on screen', !D.querySelector('.seg-dot'));
 
+  // --- A new field line's attempts ---
+  // An attempt can leave a field line's best mark as it was, so a new field
+  // line lists its attempts. The track line changed above is still new, and
+  // lists none.
+  const fieldRounds = new Set(
+    Object.values(demoJs.DEMO_EVENTS)
+      .filter((e) => e.EventCategory === 'Field')
+      .flatMap((e) => (e.Rounds || []).map((r) => r.Id)),
+  );
+  const field = keys.find((k) => fieldRounds.has(round(k)) && round(k) !== round(changed));
+  log(`the changed lines: ${changed} and ${field}`);
+  ok('the demo has a followed field line', !!field && !fieldRounds.has(round(changed)));
+  const again = stored();
+  again[dayKey].lines[field].fp = 'changed';
+  W.localStorage.setItem('kisatLatest', JSON.stringify(again));
+  demoJs.DEMO_WRITES.set(round(field), W.Date.now());
+  await press('Uusimmat');
+  const series = [...D.querySelectorAll('.latest-attempts')];
+  log(`series: ${series.map((s) => [...s.children].map((c) => c.textContent).join(' ')).join(' | ')}`);
+  // (Break on purpose: draw no series in latestRows, or draw a track line's.)
+  ok(
+    'a new field line lists its attempts under it',
+    series.length === 1 &&
+      series[0].children.length > 0 &&
+      series[0].previousElementSibling?.classList.contains('watch-row-athlete'),
+  );
+  ok(
+    'and marks the newest',
+    series[0]?.lastElementChild?.classList.contains('att-new') && series[0].querySelectorAll('.att-new').length === 1,
+  );
+
   demoJs.DEMO_WRITES.clear();
   W.Date.now = realNow;
   appJs.setFetchJson(realFetchJson);

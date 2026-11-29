@@ -1,6 +1,6 @@
 // --- The followed lines' latest changes (docs/views.md, "Uusimmat") ---
 
-import { allocKey } from './results.js';
+import { allocKey, fieldResultText, verticalJumpRow } from './results.js';
 
 // During a visit, a line that changed this recently is marked as new.
 const LATEST_FRESH_MS = 5 * 60_000;
@@ -9,6 +9,9 @@ const LATEST_FRESH_MS = 5 * 60_000;
 const LATEST_VISIT_GAP_MS = 60_000;
 // A meet day's snapshot is dropped this long after its last write.
 const LATEST_TTL_MS = 2 * 24 * 60 * 60_000;
+// A new vertical jump line lists this many of its bars, so that the series
+// fits one line on a phone.
+const LATEST_BARS = 4;
 
 function latestLineKey(round, alloc) {
   return `${round?.Id}:${allocKey(alloc) ?? `x${alloc?.Id}`}`;
@@ -95,6 +98,23 @@ function latestAge(at, now) {
   return min < 60 ? `${min} min sitten` : `${Math.floor(min / 60)} t sitten`;
 }
 
+// Returns a field line's series, oldest first: each attempt with its number,
+// or each of a vertical jump's last bars with its height. A track line has
+// none, as its Attempts[] holds only the result (demoRunner, demo.js). Nor
+// does a line that did not start, whose mark already says DNS.
+function latestAttempts(alloc, data, round) {
+  if (data?.EventCategory !== 'Field') return [];
+  const vertical = data.EventSubCategory === 'VerticalJump';
+  if (fieldResultText(alloc, round, vertical) === 'DNS') return [];
+  if (vertical) {
+    return [...verticalJumpRow(alloc)]
+      .sort(([a], [b]) => a - b)
+      .slice(-LATEST_BARS)
+      .map(([cm, pattern]) => ({ label: (cm / 100).toFixed(2), pattern }));
+  }
+  return (alloc?.Attempts || []).map((att, i) => ({ label: String(i + 1), att })).filter((x) => x.att?.Line1);
+}
+
 function putLatest(store, dayKey, snapshot, now) {
   const kept = Object.entries(store && typeof store === 'object' ? store : {}).filter(
     ([, s]) => now - (s?.savedAt ?? 0) < LATEST_TTL_MS,
@@ -106,6 +126,7 @@ export {
   LATEST_FRESH_MS,
   LATEST_TTL_MS,
   latestAge,
+  latestAttempts,
   latestFingerprint,
   latestFresh,
   latestLineKey,
