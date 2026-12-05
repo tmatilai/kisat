@@ -229,18 +229,12 @@ function parseLinkHash(rawHash, compId = null) {
   // multi-event's.
   if (compId && (m = hash.match(/^\/a\/([\p{L}\p{N}_-]+)$/u))) return { view: 'athleteLink', compId, athleteId: m[1] };
   if (compId && (m = hash.match(/^\/s\/([\p{L}\p{N}_-]+)$/u))) return { view: 'clubLink', compId, orgId: m[1] };
-  // These shapes carry the meet inside the fragment. This shim is temporary
-  // (docs/shims.md, fragment-link).
-  if ((m = hash.match(/^\/c\/(\w+)\/a\/([\w-]+)$/))) return { view: 'athleteLink', compId: m[1], athleteId: m[2] };
-  if ((m = hash.match(/^\/c\/(\w+)\/s\/([\w-]+)$/))) return { view: 'clubLink', compId: m[1], orgId: m[2] };
   // Watch ids are randomHex(6)'s 12 hex chars (worker.js). The editToken is the
-  // last segment, so a truncated paste still activates read-only. The
-  // /c/<compId> suffix is a temporary shim (docs/shims.md, fragment-link).
-  if ((m = hash.match(/^\/w\/(\w+)(?:\/c\/(\w+))?(?:\/e\/(\w+))?$/))) {
+  // last segment, so a truncated paste still activates read-only.
+  if ((m = hash.match(/^\/w\/(\w+)(?:\/e\/(\w+))?$/))) {
     const route = { view: 'watchLink', watchId: m[1] };
-    const comp = compId || m[2];
-    if (comp) route.compId = comp;
-    if (m[3]) route.editToken = m[3];
+    if (compId) route.compId = compId;
+    if (m[2]) route.editToken = m[2];
     return route;
   }
   // What the renders cost sits at a fragment nothing links to (renderMeasure).
@@ -274,15 +268,6 @@ function routeMode(route) {
   if (JUOKSUT_ONLY_VIEWS.includes(route.view)) return 'juoksut';
   if (KISAT_ONLY_VIEWS.includes(route.view) || ALONE_ID_RE.test(route.compId ?? '')) return 'kisat';
   return null;
-}
-
-// Returns a view's fragment shape (#/c/…) as its path, or null, and app.js
-// replaces the address at boot. This shim is temporary (docs/shims.md).
-function legacyRoutePath(rawHash) {
-  const hashPath = String(rawHash ?? '').replace(/^#/, '');
-  const path = legacyDayPath(hashPath) ?? hashPath;
-  if (!path.startsWith('/c/')) return null;
-  return parseRoute(path).view === 'home' ? null : path;
 }
 
 // Returns a day's path with its D.M.YYYY key as YYYY-MM-DD, or null. worker.js
@@ -726,14 +711,12 @@ export {
   layerCloseAction,
   layerPopAction,
   legacyDayPath,
-  legacyRoutePath,
   medalStartPath,
   medalsPath,
   menuAnchorPos,
   parseAthleteYearsHash,
   parseClassHash,
   parseClubYearsHash,
-  parseLinkHash,
   parseRoute,
   parseSeasonHash,
   parseTablePageHash,

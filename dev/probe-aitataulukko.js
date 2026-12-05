@@ -208,7 +208,7 @@ export default async function probe({ frame, W, log, ok, wait, appJs, libJs, set
   // Every Juoksut view with a kenttä offers the table on that kenttä from the
   // title menu (tablePageRow, app/hurdles.js). A relay's or a steeple's start
   // opens its own folded section (tablePageSection).
-  await reload('/?mode=juoksut#/c/demo');
+  await reload('/c/demo?mode=juoksut');
   const rowOf = (name) =>
     [...app().querySelectorAll('.row')].find((r) => r.querySelector('.row-title')?.textContent.startsWith(name));
   const tableHref = async () => {
@@ -255,7 +255,7 @@ export default async function probe({ frame, W, log, ok, wait, appJs, libJs, set
       await wait(1500),
       extras()[0].open && W.location.hash === '#/aidat/12/k/helsinki-heteniitty/viestit'),
   );
-  await reload('/?mode=juoksut#/c/demo');
+  await reload('/c/demo?mode=juoksut');
   app().querySelector('.track-pick select').value = '400';
   app().querySelector('.track-pick select').dispatchEvent(new W.Event('change'));
   await settle();

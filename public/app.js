@@ -42,7 +42,6 @@ import {
   MAIN_MODULES,
   VIEW_MODULES,
   isDevHost,
-  legacyRoutePath,
   reloadDue,
   routeMode,
 } from './lib/routes.js';
@@ -317,9 +316,6 @@ document.addEventListener('visibilitychange', () => {
 applyRelayNames();
 // Drops the counter's stored state a week after its last write (LAPS_TTL_MS).
 pruneLapsStore();
-// Temporary: a fragment link (#/c/…) opens at its path (docs/shims.md).
-const legacyPath = location.pathname === '/' && legacyRoutePath(location.hash);
-if (legacyPath) history.replaceState(null, '', `${legacyPath}${location.search}`);
 setRouter({ render: renderRoute, scheduleRefresh });
 render();
 scheduleRefresh();
