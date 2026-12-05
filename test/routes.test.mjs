@@ -44,14 +44,12 @@ import {
   layerCloseAction,
   layerPopAction,
   legacyDayPath,
-  legacyRoutePath,
   medalStartPath,
   medalsPath,
   menuAnchorPos,
   parseAthleteYearsHash,
   parseClassHash,
   parseClubYearsHash,
-  parseLinkHash,
   parseRoute,
   parseSeasonHash,
   parseTablePageHash,
@@ -165,16 +163,11 @@ test('parseRoute', () => {
   // The quick-filter's link names the person in the fragment.
   assert.deepEqual(parseRoute('/c/demo', '#/a/g1-a'), { view: 'athleteLink', compId: 'demo', athleteId: 'g1-a' });
   assert.equal(parseRoute('/', '#/a/g1-a').view, 'home', 'no meet, no filter');
-  // Temporary: the shape shared before 2026-09-13 parses (docs/shims.md).
-  assert.deepEqual(parseRoute('/', '#/c/demo/a/g1-a'), { view: 'athleteLink', compId: 'demo', athleteId: 'g1-a' });
+  assert.equal(parseRoute('/', '#/c/demo/a/g1-a').view, 'home', 'a retired shape');
   // The club quick-filter's link is /s/ for seura, as /o/ is the
   // multi-event's.
   assert.deepEqual(parseRoute('/c/20224', '#/s/591'), { view: 'clubLink', compId: '20224', orgId: '591' });
-  assert.deepEqual(
-    parseRoute('/', '#/c/20224/s/591'),
-    { view: 'clubLink', compId: '20224', orgId: '591' },
-    'the old shape',
-  );
+  assert.equal(parseRoute('/', '#/c/20224/s/591').view, 'home', 'a retired shape');
   // Both kinds of focusLink parse back into their routes.
   assert.deepEqual(routeOf(focusLink('20224', { kind: 'club', id: '591' })), {
     view: 'clubLink',
@@ -494,12 +487,6 @@ test('parseRoute', () => {
     watchId: 'abcdef123456',
     compId: '20224',
   });
-  assert.deepEqual(
-    parseRoute('/', '#/w/abcdef123456/c/20224'),
-    { view: 'watchLink', watchId: 'abcdef123456', compId: '20224' },
-    'the shape shared before 13.9.2026',
-  );
-  assert.equal(parseRoute('/c/20224', '#/w/abcdef123456/c/20169').compId, '20224', 'the path wins over an old suffix');
   // The edit link adds the editToken as its last segment, so a read link is
   // an edit link's prefix (parseLinkHash, lib/routes.js).
   const tok = '0123456789abcdef0123456789abcdef';
@@ -514,21 +501,14 @@ test('parseRoute', () => {
     compId: '20224',
     editToken: tok,
   });
-  assert.deepEqual(
-    parseRoute('/', `#/w/abcdef123456/c/20224/e/${tok}`),
-    { view: 'watchLink', watchId: 'abcdef123456', compId: '20224', editToken: tok },
-    'the old shape',
-  );
-  // The suffixes are ordered, so /e/ before /c/ is no route. (Break on
-  // purpose: make the two optional groups interchangeable, and this reads as
-  // a watchLink with the meet and the token swapped.)
-  assert.equal(parseRoute('/', `#/w/abcdef123456/e/${tok}/c/20224`).view, 'home');
+  // The meet goes in the path, not in a /c/ suffix.
+  assert.equal(parseRoute('/', '#/w/abcdef123456/c/20224').view, 'home');
+  assert.equal(parseRoute('/', `#/w/abcdef123456/c/20224/e/${tok}`).view, 'home');
   // An absent suffix is an absent key, not an undefined one.
   assert.deepEqual(Object.keys(parseRoute('/', '#/w/abcdef123456')), ['view', 'watchId']);
   // A Watch's link carries no day, and nothing longer is a route.
   assert.equal(parseRoute('/', '#/w/abcdef123456/d/2026-08-08').view, 'home');
-  assert.equal(parseRoute('/', '#/w/abcdef123456/c/20224/d/2026-08-08').view, 'home');
-  assert.equal(parseRoute('/', `#/w/abcdef123456/c/20224/e/${tok}/d/2026-08-08`).view, 'home');
+  assert.equal(parseRoute('/', `#/w/abcdef123456/e/${tok}/d/2026-08-08`).view, 'home');
   // Every link watchLink builds parses back into its route. (Break on
   // purpose: write the meet into the fragment after the token, and the last
   // of these falls through to home.)
@@ -626,11 +606,7 @@ test('parseRoute', () => {
   // each refuse the rest, so widening one changes nothing here.
   assert.equal(pastedLink('https://kisat.matilainen.fi/c/20224#/a/i1-a'), null);
   assert.equal(pastedLink('https://kisat.matilainen.fi/c/20224'), null);
-  // The shape shared before 2026-09-13 and a bare read link are taken too.
-  assert.equal(
-    pastedLink(`https://kisat.matilainen.fi/#/w/abcdef123456/c/20224/e/${tok}`),
-    `/#/w/abcdef123456/c/20224/e/${tok}`,
-  );
+  // A bare read link is taken too.
   assert.equal(pastedLink('https://kisat.matilainen.fi/#/w/abcdef123456'), '/#/w/abcdef123456');
   // No link, a half-parsed link and an empty registry give nothing.
   assert.equal(pastedLink('moikka, muistatko lähettää sen linkin'), null);
@@ -646,6 +622,7 @@ test('parseRoute', () => {
     null,
     'a shape parseLinkHash refuses is not made a route by being pasted',
   );
+  assert.equal(pastedLink('https://kisat.matilainen.fi/#/w/abcdef123456/c/20224'), null, 'nor is a retired one');
 
   // A path with a ?w= query is no route and falls through to home. (Break on
   // purpose: make the group route's key `(.+)`, and the second of these
@@ -670,7 +647,6 @@ test('parseRoute', () => {
   assert.equal(parseRoute('/c/20224', '#/k/abcdef123456').view, 'comp', 'the pairing link lands on home alone');
   assert.equal(parseRoute('/c/20224/a/g1-a').view, 'home', 'the quick-filter link is not a path');
   assert.equal(parseRoute('/w/abcdef123456').view, 'home', 'nor is a Watch link');
-  assert.deepEqual(parseLinkHash('#/c/20224/s/591'), parseRoute('/', '#/c/20224/s/591'));
   // The table page goes through the same router.
   assert.deepEqual(parseRoute(TABLE_PAGE_PATH, '#/valineet/13/k/ulkoradat'), {
     view: 'implementTable',
@@ -688,27 +664,6 @@ test('parseRoute', () => {
     club: null,
   });
   assert.equal(parseRoute(`${MEDAL_SEASON_PAGE_PATH}/demy`).view, 'home', 'the scope is not a path');
-
-  // Temporary: a view's fragment shared before 2026-09-12 becomes its path at
-  // boot (legacyRoutePath, docs/shims.md). An activation link or a fragment
-  // that was never a view gives null.
-  assert.equal(legacyRoutePath('#/c/20224/d/2026-08-08'), '/c/20224/d/2026-08-08');
-  assert.equal(legacyRoutePath('#/c/20224/d/8.8.2026'), '/c/20224/d/2026-08-08', 'with its day as YYYY-MM-DD');
-  assert.equal(
-    legacyRoutePath('#/c/demo/g/2026-08-08T12%3A00%3A00%2B03%3A00%7CKuula'),
-    '/c/demo/g/2026-08-08T12%3A00%3A00%2B03%3A00%7CKuula',
-    'encoded as the browser holds it',
-  );
-  assert.equal(
-    legacyRoutePath('#/c/demo/k/demola-mallikentta'),
-    '/c/demo/k/demola-mallikentta',
-    'the kenttä link is a path too',
-  );
-  assert.equal(legacyRoutePath('#/c/demo/a/g1-a'), null);
-  assert.equal(legacyRoutePath('#/w/abcdef123456/c/20224'), null);
-  assert.equal(legacyRoutePath('#/'), null);
-  assert.equal(legacyRoutePath(''), null);
-  assert.equal(legacyRoutePath('#/c/20224/x/y'), null, 'a fragment that was never a route stays where it is');
 
   // An id typed into home's search box jumps to its route. (Break on purpose:
   // drop the anchors, and "20224 kalevan" comes back a path.)
