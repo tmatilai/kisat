@@ -3238,16 +3238,14 @@ DEMO_EVENTS.e52 = {
   ],
 };
 
-// Adds the two fields that fieldAttemptOrder reads to a field row: the AllocId
-// that a heat's ActiveAllocationId refers to, and the ReverseOrderRank of the
-// rounds after the third.
-function demoFieldLive(alloc, allocId, reverseOrderRank = null) {
-  return { ...alloc, AllocId: allocId, ReverseOrderRank: reverseOrderRank };
+// Adds the AllocId that a heat's ActiveAllocationId refers to.
+function demoFieldLive(alloc, allocId) {
+  return { ...alloc, AllocId: allocId };
 }
 
-// The fourth round follows ReverseOrderRank from 8 down to 1. The two rows
-// without one finished after three rounds. ku10 and ku3 have thrown, and it is
-// ku5's turn. ku9 entered her pass before her turn, so ku1 follows ku5.
+// The top eight continue in reverse order of the ranking. ku3 and ku10 have
+// thrown in the fourth round, and it is ku5's turn. ku9 entered her pass before
+// her turn, so ku1 follows ku5.
 DEMO_EVENTS.e60 = {
   Name: 'T15 Kuula',
   EventCategory: 'Field',
@@ -3289,7 +3287,6 @@ DEMO_EVENTS.e60 = {
                 },
               ),
               9604,
-              1,
             ),
             demoFieldLive(
               demoFieldAlloc(
@@ -3306,7 +3303,6 @@ DEMO_EVENTS.e60 = {
                 },
               ),
               9607,
-              2,
             ),
             demoFieldLive(
               demoFieldAlloc('ku2', 2, 622, 'Pinja Testinen', 'Testilän Kisa', 'TeKi', [['x'], ['10.95'], ['10.71']], {
@@ -3314,7 +3310,6 @@ DEMO_EVENTS.e60 = {
                 rank: 3,
               }),
               9602,
-              3,
             ),
             demoFieldLive(
               demoFieldAlloc('ku1', 1, 621, 'Ella Kokeinen', 'Mallikylän Vire', 'MalV', [['10.12'], ['x'], ['10.40']], {
@@ -3322,7 +3317,6 @@ DEMO_EVENTS.e60 = {
                 rank: 4,
               }),
               9601,
-              4,
             ),
             demoFieldLive(
               demoFieldAlloc(
@@ -3339,7 +3333,6 @@ DEMO_EVENTS.e60 = {
                 },
               ),
               9609,
-              5,
             ),
             demoFieldLive(
               demoFieldAlloc(
@@ -3356,7 +3349,6 @@ DEMO_EVENTS.e60 = {
                 },
               ),
               9605,
-              6,
             ),
             demoFieldLive(
               demoFieldAlloc(
@@ -3373,7 +3365,6 @@ DEMO_EVENTS.e60 = {
                 },
               ),
               9610,
-              7,
             ),
             demoFieldLive(
               demoFieldAlloc(
@@ -3390,7 +3381,6 @@ DEMO_EVENTS.e60 = {
                 },
               ),
               9603,
-              8,
             ),
             demoFieldLive(
               demoFieldAlloc(
@@ -3436,9 +3426,9 @@ DEMO_EVENTS.e60 = {
 };
 
 // The bar is at 160. It is kj5's turn for his first try there, and he has no
-// entry at 160 yet. kj6 starts at 160, and kj7 has one failure from 155. kj1
-// failed once at 160 and has his second try after them. kj2 cleared 160, kj4
-// passed it and kj3 is out.
+// entry at 160 yet. kj6 has no try yet, so the order stops before him. kj7 has
+// one failure from 155. kj1 failed once at 160 and has his second try after
+// them. kj2 cleared 160, kj4 passed it and kj3 is out.
 DEMO_EVENTS.e61 = {
   Name: 'P15 Korkeus',
   EventCategory: 'Field',

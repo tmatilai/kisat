@@ -50,8 +50,8 @@ lines, the start with the newest change first.
 
 - **Pass the round to `qualBadge` whenever the caller has it.** Then both athletes tied at the
   qualifying cut get the badge. Without the round, only the API's own flags are shown.
-- **A field event ladder has no top-eight cut line.** The API doesn't say whether a meet gives every
-  athlete the same number of attempts or cuts to eight (`docs/tuloslista-api.md`, "Field events").
+- **A field event ladder has no top-eight cut line.** The API doesn't say whether a meet cuts to
+  eight (`docs/tuloslista-api.md`, "Field events").
 
 ## The refresh
 
