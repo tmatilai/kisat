@@ -496,9 +496,6 @@ test('fieldAttemptOrder', () => {
   const named = (heat, order) =>
     [...order].map(([id, o]) => [heat.Allocations.find((a) => a.Id === id).Name, o.n, o.slot]);
 
-  // Round 4 follows ReverseOrderRank from 8 down to 1. ku9 entered her pass
-  // before her turn. ku6 and ku8 have no ReverseOrderRank, so they have
-  // finished.
   const throwHeat = heatOf('e60');
   assert.deepEqual(named(throwHeat, fieldAttemptOrder(throwHeat, false)), [
     ['Venla Esimerkkinen', 1, 3],
@@ -556,36 +553,35 @@ test('fieldAttemptOrder', () => {
   // In round 4, an athlete who has already thrown rules out an order that puts
   // them later. At the start of the round, the athlete in turn decides the
   // order.
-  const eight = (id, pos, rank, marks) => ({ ...draw(id, pos, marks), ReverseOrderRank: rank });
-  const topRows = (fourth) => [
-    eight('a', 1, 2, ['9.10', 'x', '9.20', ...fourth]),
-    eight('b', 2, 1, ['9.40', '9.31', 'x']),
-    eight('c', 3, 3, ['8.80', '9.02', 'x']),
+  const four = (fourth) => [
+    draw('a', 1, ['9.10', 'x', '9.20', ...fourth]),
+    draw('b', 2, ['9.40', '9.31', 'x']),
+    draw('c', 3, ['8.80', '9.02', 'x']),
     draw('d', 4, ['8.10', 'x', 'x']),
   ];
   const ids = (heat) => [...fieldAttemptOrder(heat, false)].map(([id, o]) => [id, o.n, o.slot]);
   assert.deepEqual(
-    ids({ ActiveAllocationId: 2, ActiveAllocationAttemptIndex: 3, Allocations: topRows(['9.05']) }),
+    ids({ ActiveAllocationId: 2, ActiveAllocationAttemptIndex: 3, Allocations: four(['9.05']) }),
     [
       ['b', 1, 3],
       ['c', 2, 3],
-      ['a', 3, 4],
+      ['d', 3, 3],
     ],
     'a has thrown before b, so the order is the draw',
   );
   assert.deepEqual(
-    ids({ ActiveAllocationId: 3, ActiveAllocationAttemptIndex: 3, Allocations: topRows([]) }),
+    ids({ ActiveAllocationId: 4, ActiveAllocationAttemptIndex: 3, Allocations: four([]) }),
     [
-      ['c', 1, 3],
-      ['a', 2, 3],
-      ['b', 3, 3],
+      ['d', 1, 3],
+      ['c', 2, 3],
+      ['a', 3, 3],
     ],
-    'c, ranked last of the three, opens round 4, so the order is reversed',
+    'd, ranked last, opens round 4, so the order is reversed',
   );
   const neither = [
-    eight('a', 1, 1, ['9.40', '9.31', 'x']),
-    eight('b', 2, 3, ['8.80', '9.02', 'x']),
-    eight('c', 3, 2, ['9.10', 'x', '9.20', '9.05']),
+    draw('a', 1, ['9.40', '9.31', 'x']),
+    draw('b', 2, ['8.80', '9.02', 'x']),
+    draw('c', 3, ['9.10', 'x', '9.20', '9.05']),
   ];
   assert.deepEqual(
     ids({ ActiveAllocationId: 1, ActiveAllocationAttemptIndex: 3, Allocations: neither }),
@@ -593,8 +589,8 @@ test('fieldAttemptOrder', () => {
     'c has thrown out of either order, so only the athlete in turn is numbered',
   );
 
-  // Without a ReverseOrderRank, everyone continues in draw order, as in a meet
-  // of four attempts each.
+  // The order ends with the third round, as the meet's rule decides who opens
+  // the fourth.
   const third = {
     ActiveAllocationId: 2,
     ActiveAllocationAttemptIndex: 2,
@@ -605,7 +601,6 @@ test('fieldAttemptOrder', () => {
     [
       ['b', 1, 2],
       ['c', 2, 2],
-      ['a', 3, 3],
     ],
   );
   assert.deepEqual(
@@ -620,14 +615,10 @@ test('fieldAttemptOrder', () => {
   // A club series' points have no turns.
   assert.equal(fieldAttemptOrder(heatOf('e62'), false, { live: true }).size, 0);
 
-  // The bar is 160, where kj5 has no entry yet. Every athlete's first try at
-  // 160 comes before kj1's second.
+  // The bar is 160, where kj5 has no entry yet. kj6 has no try, so he may
+  // open at any bar.
   const barHeat = heatOf('e61');
-  assert.deepEqual(named(barHeat, fieldAttemptOrder(barHeat, true)), [
-    ['Vilho Esimerkkinen', 1, 160],
-    ['Lenni Demoinen', 2, 160],
-    ['Aarni Mittainen', 3, 160],
-  ]);
+  assert.deepEqual(named(barHeat, fieldAttemptOrder(barHeat, true)), [['Vilho Esimerkkinen', 1, 160]]);
 
   // An athlete with two failures from the bars below is out after one more,
   // unless a clearance came after those failures. Every athlete takes a try
@@ -770,6 +761,117 @@ test('fieldAttemptOrder', () => {
     fieldAttemptOrder({ ...tries, ActiveAllocationId: 0 }, true).size,
     0,
     'nor is a vertical jump that is not in progress',
+  );
+
+  // An athlete who took all three attempts before the others had their first
+  // does not move the order.
+  assert.deepEqual(
+    guessed(
+      unnamed([
+        draw('a', 1, ['9.10']),
+        draw('b', 2, ['x']),
+        draw('c', 3, ['8.80']),
+        draw('d', 4, []),
+        draw('e', 5, []),
+        draw('f', 6, ['7.10', '7.40', 'x']),
+      ]),
+    ),
+    [
+      ['d', 1, 0],
+      ['e', 2, 0],
+      ['a', 3, 1],
+    ],
+  );
+
+  // Ten athletes, ranked after three rounds as a10, b8, c3, d1, e6, f9, g7,
+  // h2, i5 and j4. Either everyone has a fourth attempt in draw order, or the
+  // top eight continue in reverse order.
+  const best = {
+    a: '6.00',
+    b: '7.00',
+    c: '9.00',
+    d: '10.00',
+    e: '8.00',
+    f: '6.50',
+    g: '7.50',
+    h: '9.50',
+    i: '8.50',
+    j: '8.80',
+  };
+  const ten = (fourth) =>
+    unnamed(
+      Object.entries(best).map(([id, mark], i) =>
+        draw(id, i + 1, ['x', mark, 'x', ...(fourth[id] ? [fourth[id]] : [])]),
+      ),
+    );
+  assert.deepEqual(guessed(ten({})), [], 'the rule is not known before the fourth round');
+  assert.deepEqual(
+    guessed(ten({ b: 'x' })),
+    [
+      ['g', 1, 3],
+      ['e', 2, 3],
+      ['i', 3, 3],
+    ],
+    'b, ranked eighth, opens the fourth round, as at a meet (2026-12)',
+  );
+  assert.deepEqual(
+    guessed(ten({ a: 'x', b: 'x' })),
+    [
+      ['c', 1, 3],
+      ['d', 2, 3],
+      ['e', 3, 3],
+    ],
+    'a, ranked tenth, has a fourth attempt, so everyone continues in draw order',
+  );
+  const allButJ = Object.fromEntries(Object.keys(best).map((id) => [id, 'x']));
+  delete allButJ.j;
+  assert.deepEqual(guessed(ten(allButJ)), [['j', 1, 3]], 'everyone continuing ends with the fourth round');
+
+  // Six athletes all continue, in reverse order or in draw order. q and t have
+  // no valid mark, so they open the reverse order, in draw order. r ranks above
+  // u by her second-best mark.
+  const six = (fourth) =>
+    unnamed([
+      draw('p', 1, ['8.00', 'x', 'x', ...(fourth.p ? ['x'] : [])]),
+      draw('q', 2, ['x', 'x', 'x', ...(fourth.q ? ['x'] : [])]),
+      draw('r', 3, ['7.00', '6.80', 'x']),
+      draw('s', 4, ['9.00', 'x', 'x']),
+      draw('t', 5, ['x', 'x', 'x', ...(fourth.t ? ['x'] : [])]),
+      draw('u', 6, ['7.00', 'x', 'x']),
+    ]);
+  assert.deepEqual(guessed(six({ q: true })), [
+    ['t', 1, 3],
+    ['u', 2, 3],
+    ['r', 3, 3],
+  ]);
+  assert.deepEqual(guessed(six({ q: true, t: true })), [
+    ['u', 1, 3],
+    ['r', 2, 3],
+    ['p', 3, 3],
+  ]);
+  assert.deepEqual(guessed(six({ p: true, q: true })), [
+    ['r', 1, 3],
+    ['s', 2, 3],
+    ['t', 3, 3],
+  ]);
+
+  // An athlete with no try can open at any bar, so the order stops there. An
+  // athlete with no entry at the bar below has stopped.
+  assert.deepEqual(
+    guessed(
+      unnamed([
+        bar('a', 1, [
+          ['150', 'o'],
+          ['160', 'x'],
+        ]),
+        bar('d', 2, [['140', 'o']]),
+        bar('c', 3, [['150', 'o']]),
+        bar('b', 4, []),
+        bar('e', 5, [['150', 'o']]),
+      ]),
+      true,
+    ),
+    [['c', 1, 160]],
   );
 
   // A finished heat names nobody.

@@ -17,7 +17,8 @@ any other measurement goes.
   a 404 carry neither, so each fetch of them returns the whole response (2026-11).
 - **The CDN serves a copy up to 29 s old, whatever the request's `Cache-Control` says.** Its
   responses carry `cache-control: public, max-age=29` and no `Age`, so the page cannot tell how old
-  a copy is (2026-11).
+  a copy is (2026-11). Once, a copy stayed 16 minutes old, while `live.tuloslista.com`, which uses
+  another cache, showed the newer one (2026-12).
 - **The page can read `Last-Modified` but not the `ETag`.** The responses carry no
   `access-control-expose-headers`, and only `Last-Modified` is CORS-safelisted. A `no-cache` fetch
   revalidates with the `ETag` by itself, and the page gets a 200 with the cached body. Sending
@@ -123,15 +124,18 @@ any other measurement goes.
 
 - **A short `Attempts[]` does not mean that the athlete missed the top-8 cut.** An athlete who
   reaches the automatic qualifying mark may stop early (2026-08).
-- **No field shows whether a meet gives every athlete the same number of attempts or cuts to the top
-  eight** (2026-08).
+- **No field shows which rule a throw or a horizontal jump follows after the third round.**
+  `ReverseOrderRank` was null in every heat at three meets, also after the meet (2026-12).
+- **A vertical jumper can open at any bar, but rarely passes one after opening.** About half the
+  athletes of a children's high jump opened above the first bar. After opening, athletes passed a
+  bar in fewer than one try in a hundred (2026-12).
 - **Each official marks a field event's DNS in their own way**: `DNS` in `Result` or in an attempt,
   only passes (`-`) with `Result` `NH`, or no attempts at all, once the round is Official (2026-11).
 - **A heat's `ActiveAllocationId` refers to a row's `AllocId`, not its `Id`.** Tuloslista's own live
   screen reads it, with `ActiveAllocationAttemptIndex`, as the athlete whose turn it is and their
   attempt. In a vertical jump, the index counts three per entry in that athlete's `Attempts[]`. Both
-  fields are `0` and `-1` once the heat is over. At one meet, they were `0` and `-1` during every
-  heat as well (2026-11).
+  fields are `0` and `-1` once the heat is over. At three meets, they were `0` and `-1` during every
+  heat as well (2026-12).
 - **A meet can publish a club series' points as a field event.** Each row is a club entered as an
   athlete with no licence, with the club's name as its `Name` and the points as its one attempt. The
   round stays in `Progress` while the points change (2026-11).

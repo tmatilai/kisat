@@ -420,7 +420,7 @@ function fieldResultText(alloc, round, vertical) {
 // --- The order of a field heat's next attempts ---
 
 const ATTEMPT_ORDER_COUNT = 3;
-const MAX_ATTEMPTS = 6;
+const FINAL_SIZE = 8;
 
 // Returns the next three attempts of a field heat in progress as a Map from a
 // row's Id to { n, slot }. `n` is the attempt's place in the order. `slot` is
@@ -435,15 +435,18 @@ function fieldAttemptOrder(heat, vertical, { leg = false, live = false } = {}) {
   const active = rows.find((a) => a.AllocId != null && a.AllocId === heat?.ActiveAllocationId);
   const index = heat?.ActiveAllocationAttemptIndex ?? -1;
   let next = [];
-  if (active && index >= 0) {
-    next = vertical
-      ? firstAttempts(verticalAttemptWalk(rows, active, index))
-      : roundAttempts(rows, activeCandidates(rows, active, index), leg ? 3 : MAX_ATTEMPTS);
-  } else if (live && vertical) {
-    const last = lastOverBar(rows);
-    if (last) next = firstAttempts(verticalAttemptWalk(rows, last.active, last.index));
-  } else if (live) {
-    next = roundAttempts(rows, latestCandidates(rows), leg ? 3 : MAX_ATTEMPTS);
+  if (vertical) {
+    const from = active && index >= 0 ? { active, index } : live ? lastOverBar(rows) : null;
+    if (from) next = firstAttempts(verticalAttemptWalk(rows, from.active, from.index));
+  } else {
+    const rules = laterRules(rows, leg);
+    if (active && index >= 0) {
+      next = roundAttempts(
+        rules.map((rule) => ({ rule, active, index, misfit: ruleMisfit(rows, rule, active, index) })),
+      );
+    } else if (live) {
+      next = roundAttempts(latestPicks(rows, rules));
+    }
   }
   return new Map(next.map(({ row, slot }, i) => [row.Id, { n: i + 1, slot }]));
 }
@@ -460,20 +463,78 @@ function firstAttempts(walk) {
 const attemptFilled = (att) => Boolean(att?.Line1);
 const byDraw = (a, b) => (a.Position ?? 0) - (b.Position ?? 0);
 
-// The two orders of the rounds after the third. Only the rows with a
-// ReverseOrderRank continue, taken as the top eight. Meets use either the
-// reverse order of ranking or the draw order (2026-11). No ReverseOrderRank
-// has been seen during a meet (2026-11). Without one, every row continues in
-// draw order, as in a meet of four attempts each.
-const LATER_ORDERS = ['reversed', 'draw'];
+// Returns a row's valid marks in its first `rounds` attempts in mm, best first.
+const marksIn = (row, rounds) =>
+  (row.Attempts || [])
+    .slice(0, rounds)
+    .map((att) => fieldMark(att.Line1))
+    .filter((mm) => mm != null)
+    .sort((a, b) => b - a);
 
-// Returns the rows that take part in round `slot` of a throw or a horizontal
-// jump, in the order that `later` names (LATER_ORDERS).
-function roundOrder(rows, slot, later) {
-  const ranked = rows.filter((a) => a.ReverseOrderRank != null);
-  if (slot < 3 || !ranked.length) return [...rows].sort(byDraw);
-  if (later === 'draw') return ranked.sort(byDraw);
-  return ranked.sort((a, b) => b.ReverseOrderRank - a.ReverseOrderRank || byDraw(a, b));
+// Maps each row to its place by the marks of its first `rounds` attempts: the
+// best mark, then the second best, and so on. A row with fewer marks ranks
+// below one with more, and tied rows share a place.
+function rankAfter(rows, rounds) {
+  const marks = new Map(rows.map((row) => [row, marksIn(row, rounds)]));
+  const compare = (a, b) => {
+    const x = marks.get(a);
+    const y = marks.get(b);
+    for (let i = 0; i < Math.max(x.length, y.length); i++) {
+      const d = (y[i] ?? -1) - (x[i] ?? -1);
+      if (d) return d;
+    }
+    return 0;
+  };
+  const sorted = [...rows].sort(compare);
+  const place = new Map();
+  sorted.forEach((row, i) => place.set(row, i && !compare(sorted[i - 1], row) ? place.get(sorted[i - 1]) : i + 1));
+  return place;
+}
+
+// Returns the rows in reverse order of their ranking after the third round.
+// Rows without a valid mark come first, and tied rows keep their draw order
+// (WA TR 25.6).
+function reverseRanking(rows) {
+  const place = rankAfter(rows, 3);
+  return [...rows].sort((a, b) => place.get(b) - place.get(a) || byDraw(a, b));
+}
+
+// Returns the rows that have had an attempt in the first three rounds, in draw
+// order.
+const startedRows = (rows) =>
+  rows.filter((row) => !markedDidNotStart(row) && (row.Attempts || []).slice(0, 3).some(attemptFilled)).sort(byDraw);
+
+// Returns, in draw order, the eight best of more than eight starters after the
+// third round, with every row tied for eighth (WA TR 25.6).
+function topEight(started) {
+  const place = rankAfter(started, 3);
+  return started.filter((row) => place.get(row) <= FINAL_SIZE);
+}
+
+// Returns the rules that a throw or a horizontal jump may follow, each as
+// { last, order(slot) }: the number of rounds, and the rows of round `slot` in
+// their order. The first three rounds follow the draw. No field names the rule
+// for the later rounds (docs/tuloslista-api.md, "Field events"), so the marks
+// decide. Everyone has three or four attempts in draw order, or the meet has
+// six rounds under WA TR 25.6, where eight or fewer may also keep the draw
+// order. The rules leave out a children's meet that gives the top eight only
+// one or two more attempts.
+function laterRules(rows, leg) {
+  const drawn = [...rows].sort(byDraw);
+  const rule = (last, later = () => drawn) => {
+    const orders = new Map();
+    const order = (slot) => {
+      if (slot < 3) return drawn;
+      if (!orders.has(slot)) orders.set(slot, later());
+      return orders.get(slot);
+    };
+    return { last, order };
+  };
+  if (leg) return [rule(3)];
+  const started = startedRows(rows);
+  const short = [rule(3), rule(4)];
+  if (started.length > FINAL_SIZE) return [...short, rule(6, () => reverseRanking(topEight(started)))];
+  return [...short, rule(6, () => reverseRanking(started)), rule(6, () => started)];
 }
 
 // Says whether the row's athlete is still to have their attempt in round
@@ -494,62 +555,73 @@ function orderMisfit(order, at, slot) {
   return before + order.slice(at + 1).filter((row) => attemptMarked(row, slot)).length;
 }
 
-// Returns a candidate { later, active, index, misfit } for each order in
-// LATER_ORDERS: the order, the athlete whose turn it is, the attempt's index,
-// and the order's orderMisfit. In the first three rounds, both orders are the
-// draw order, so both fit.
-function activeCandidates(rows, active, index) {
-  return LATER_ORDERS.map((later) => {
-    const order = roundOrder(rows, index, later);
-    const at = order.indexOf(active);
-    const misfit = index < 3 ? 0 : at < 0 ? null : orderMisfit(order, at, index);
-    return { later, active, index, misfit };
+// Counts the attempts that contradict `rule` if it is the turn of the athlete
+// `active` in round `slot`. Besides the rows that orderMisfit counts, these
+// are the attempts missing from an earlier round that the rule takes a row
+// into, and the attempts in a round after the third that the rule leaves the
+// row out of. Returns null if the rule gives `active` no attempt in round
+// `slot`.
+function ruleMisfit(rows, rule, active, slot) {
+  if (slot >= rule.last) return null;
+  const order = rule.order(slot);
+  const at = order.indexOf(active);
+  if (at < 0) return null;
+  let misfit = orderMisfit(order, at, slot);
+  for (let s = 0; s < slot; s++) {
+    misfit += rule.order(s).filter((row) => !attemptFilled(row.Attempts?.[s]) && !markedDidNotStart(row)).length;
+  }
+  for (let s = 3; s <= slot; s++) {
+    const taking = new Set(rule.order(s));
+    misfit += rows.filter((row) => !taking.has(row) && attemptMarked(row, s)).length;
+  }
+  return misfit;
+}
+
+// Returns a pick { rule, active, index, misfit } for each rule, for a heat with
+// no ActiveAllocationId. The pick is the attempt whose turn contradicts the
+// fewest attempts under the rule, the later of two that fit equally well. Each
+// attempt in a later round counts against a turn, so that an athlete who is
+// away or who took their attempts early does not move the order. Before the
+// first attempt, the order starts at the top of the draw.
+function latestPicks(rows, rules) {
+  const marked = rows.flatMap((row) => (row.Attempts || []).map((_, i) => i).filter((i) => attemptMarked(row, i)));
+  if (!marked.length) return rules.map((rule) => ({ rule, active: null, index: 0, misfit: 0 }));
+  const slots = [...new Set(marked)].sort((a, b) => a - b);
+  const ahead = (slot) => marked.filter((s) => s > slot).length;
+  return rules.map((rule) => {
+    let best = { rule, active: null, index: 0, misfit: null };
+    for (const slot of slots.filter((s) => s < rule.last)) {
+      for (const row of rule.order(slot)) {
+        if (!attemptMarked(row, slot)) continue;
+        const misfit = ruleMisfit(rows, rule, row, slot) + ahead(slot);
+        if (best.misfit == null || misfit <= best.misfit) best = { rule, active: row, index: slot, misfit };
+      }
+    }
+    return best;
   });
 }
 
-// Returns the candidates, as activeCandidates does, for a heat with no
-// ActiveAllocationId. A candidate's athlete is the one who had the latest
-// attempt in that order. Of the athletes with an attempt in the latest round,
-// it is the one whose place in the order contradicts the fewest rows, so that
-// an athlete who is away, or one who had their attempt before their turn, does
-// not move the order. Of two that fit equally well, the later one in the order
-// is taken. Before the first attempt, the order starts at the top of the draw.
-function latestCandidates(rows) {
-  const slots = rows.flatMap((row) => (row.Attempts || []).map((_, i) => i).filter((i) => attemptMarked(row, i)));
-  if (!slots.length) return LATER_ORDERS.map((later) => ({ later, active: null, index: 0, misfit: 0 }));
-  const slot = Math.max(...slots);
-  return LATER_ORDERS.map((later) => {
-    const order = roundOrder(rows, slot, later);
-    let best = null;
-    order.forEach((row, at) => {
-      if (!attemptMarked(row, slot)) return;
-      const misfit = orderMisfit(order, at, slot);
-      if (!best || misfit <= best.misfit) best = { later, active: row, index: slot, misfit };
-    });
-    return best || { later, active: null, index: slot, misfit: null };
-  });
-}
-
-// Returns the next attempts of a throw or a horizontal jump, in the order of
-// the candidates with the lowest `misfit`. Where two orders fit equally well, it
-// returns only the attempts that both orders give.
-function roundAttempts(rows, picks, attempts) {
+// Returns the next attempts as { row, slot }, from the picks with the lowest
+// `misfit`. Where several rules fit equally well, it returns only the attempts
+// that all of them give.
+function roundAttempts(picks) {
   const fitting = picks.filter((p) => p.misfit != null);
   if (!fitting.length) return [];
   const best = Math.min(...fitting.map((p) => p.misfit));
   const [first, ...others] = fitting
     .filter((p) => p.misfit === best)
-    .map((p) => firstAttempts(roundAttemptWalk(rows, p.active, p.index, attempts, p.later)));
+    .map((p) => firstAttempts(roundAttemptWalk(p.rule, p.active, p.index)));
   const agreed = first.findIndex((step, i) => others.some((w) => w[i]?.row !== step.row || w[i]?.slot !== step.slot));
   return agreed < 0 ? first : first.slice(0, agreed);
 }
 
-// Yields { row, slot } for each attempt still to come, round by round, from
-// the athlete `active` in round `index`. It skips a row with no attempt in the
-// previous round, as its athlete is away until the official calls them.
-function* roundAttemptWalk(rows, active, index, attempts, later) {
-  for (let slot = index; slot < attempts; slot++) {
-    const order = roundOrder(rows, slot, later);
+// Yields { row, slot } for each attempt still to come under `rule`, round by
+// round, from the athlete `active` in round `index`. It skips a row with no
+// attempt in the previous round, as its athlete is away until the official
+// calls them.
+function* roundAttemptWalk(rule, active, index) {
+  for (let slot = index; slot < rule.last; slot++) {
+    const order = rule.order(slot);
     const from = slot === index ? Math.max(0, order.indexOf(active)) : 0;
     for (const row of order.slice(from)) {
       if (attemptDue(row, slot)) yield { row, slot };
@@ -605,12 +677,18 @@ function lastOverBar(rows) {
 }
 
 // Yields { row, slot } for each try still to come at the bar of the athlete
-// `active` (docs/tuloslista-api.md, "Field events"). Every athlete takes their
-// first try at the bar, in draw order, before anyone takes a second. It stops
-// at the end of the bar, as the grid has no column for the next one.
+// `active`. Every athlete takes their first try at the bar, in draw order,
+// before anyone takes a second. It stops at the end of the bar, as the grid has
+// no column for the next one, and at an athlete with no try yet, who may open
+// at any bar. It skips an athlete with no entry at the bar below, who has
+// stopped (docs/tuloslista-api.md, "Field events").
 function* verticalAttemptWalk(rows, active, index) {
   const bar = activeBar(rows, active, index);
   if (bar == null) return;
+  const below = verticalJumpHeights(rows)
+    .filter((h) => h < bar)
+    .at(-1);
+  const entries = (row) => (row.Attempts || []).map((att) => Number(att.Line1)).filter(Number.isFinite);
   const pattern = (row) => (row.Attempts || []).find((att) => Number(att.Line1) === bar)?.Line2 || '';
   const ordered = [...rows].sort(byDraw);
   const tryIndex = index % 3;
@@ -618,8 +696,12 @@ function* verticalAttemptWalk(rows, active, index) {
     const from = t === tryIndex ? ordered.indexOf(active) : 0;
     for (const row of ordered.slice(from)) {
       const p = pattern(row);
-      const due = p.length === t && /^x*$/.test(p) && failuresBefore(row, bar) + t < 3 && !markedDidNotStart(row);
-      if (due) yield { row, slot: bar };
+      if (p.length !== t || !/^x*$/.test(p) || markedDidNotStart(row)) continue;
+      const known = row === active;
+      if (!known && !(row.Attempts || []).some((att) => /[xo]/i.test(att.Line2 || ''))) return;
+      if (failuresBefore(row, bar) + t >= 3) continue;
+      if (!known && below != null && Math.max(...entries(row)) < below) continue;
+      yield { row, slot: bar };
     }
   }
 }
