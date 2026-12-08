@@ -4,7 +4,7 @@
 //   dev/probe.html?probe=probe-calendar
 // It needs the Worker, as only the Worker answers /calendar.json, and reads
 // the meets that dev/probe.mjs seeds (workerKv) and lists (LISTING).
-export default async function probe({ W, D, log, ok, wait, appJs, settle }) {
+export default async function probe({ W, D, log, ok, wait, appJs, libJs, settle }) {
   // With no watch of any kind, this is a first visitor's page.
   W.localStorage.removeItem('kisatWatches');
   W.localStorage.removeItem('kisatFollow');
@@ -110,7 +110,7 @@ export default async function probe({ W, D, log, ok, wait, appJs, settle }) {
   // The search reaches a hidden older meet, so hiding the tail loses
   // nothing. The meet comes off the listing the page reads, since the feed's
   // cached copy can still hold a meet the listing has dropped.
-  const listing = await W.fetch('https://cached-public-api.tuloslista.com/live/v1/competition').then((r) => r.json());
+  const listing = await W.fetch(`${libJs.API}/competition`).then((r) => r.json());
   const hiddenComp = listing.find((c) => c.Name?.trim() && !recent.includes(String(c.Id)));
   const search = D.querySelector('#app input.search');
   search.value = hiddenComp.Name.trim().slice(0, 24);

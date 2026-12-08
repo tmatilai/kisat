@@ -9,20 +9,22 @@ any other measurement goes.
 
 - **Nothing is keyed on a person.** No endpoint lists a meet's entrants or looks up an athlete
   (2026-08).
+- **The API serves a request that carries no key.** Tuloslista's own page registers a client at
+  `POST /auth`, sends the key it gets in the `X-Tuloslista-Live-Auth` header, and registers again
+  after a 401 or a 403 (2026-12).
 
 ## Caching
 
 - **Only a results document can be revalidated.** `/results/{comp}/{eventId}` carries
   `Last-Modified` and an `ETag`, and returns 304 to `If-None-Match`. The schedule, `/properties` and
-  a 404 carry neither, so each fetch of them returns the whole response (2026-11).
-- **The CDN serves a copy up to 29 s old, whatever the request's `Cache-Control` says.** Its
+  a 404 carry neither, so each fetch of them returns the whole response (2026-12).
+- **The API's cache serves a copy up to 29 s old, whatever the request's `Cache-Control` says.** Its
   responses carry `cache-control: public, max-age=29` and no `Age`, so the page cannot tell how old
-  a copy is (2026-11). Once, a copy stayed 16 minutes old, while `live.tuloslista.com`, which uses
-  another cache, showed the newer one (2026-12).
+  a copy is (2026-12).
 - **The page can read `Last-Modified` but not the `ETag`.** The responses carry no
   `access-control-expose-headers`, and only `Last-Modified` is CORS-safelisted. A `no-cache` fetch
   revalidates with the `ETag` by itself, and the page gets a 200 with the cached body. Sending
-  `If-None-Match` from the page would add a CORS preflight to each request (2026-11).
+  `If-None-Match` from the page would add a CORS preflight to each request (2026-12).
 - **A results document's `Last-Modified` is its last write.** A field event's document was written
   up to three hours after the round's start, and a correction the next day (2026-11).
 

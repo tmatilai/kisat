@@ -64,8 +64,8 @@ lines, the start with the newest change first.
   scrolls while the data loads stays where they scrolled.
 - **A failed refresh leaves the view on screen**, but replaces the loading indicator of a render it
   overtook.
-- **A refresh interval shorter than `LIVE_REFRESH_MS` gains little**, because the CDN's copy of a
-  document is already up to 29 s old (`docs/tuloslista-api.md`, "Caching").
+- **A refresh interval shorter than `LIVE_REFRESH_MS` gains little**, because the API's cached copy
+  of a document is already up to 29 s old (`docs/tuloslista-api.md`, "Caching").
 - **The day list and the medal page fetch a results document again only when `docMaxAge` has
   passed.** A start and a multi-event fetch all of their documents, because the reader is watching
   that page.

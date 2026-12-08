@@ -3,7 +3,7 @@
 # <style> in index.html. connect-src allows this origin and Tuloslista.
 # script-src and connect-src also allow the Web Analytics beacon.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; connect-src 'self' https://cached-public-api.tuloslista.com https://cloudflareinsights.com; img-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; connect-src 'self' https://live.tuloslista.com https://cloudflareinsights.com; img-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
 

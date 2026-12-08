@@ -388,7 +388,7 @@ function hasEarlierRound(rounds, round) {
 
 // --- Loading a start's events ---
 
-const API = 'https://cached-public-api.tuloslista.com/live/v1';
+const API = 'https://live.tuloslista.com/api/v1';
 
 // Holds one document per EventId, as /results/{comp}/{eventId} carries every
 // round of an event (2026-08). It caches the promise, or a
