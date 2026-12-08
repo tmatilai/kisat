@@ -4,6 +4,7 @@ import {
   combinedGap,
   combinedLeaderPoints,
   combinedLegColumns,
+  combinedRootRound,
   combinedRootStart,
   combinedStarted,
   combinedTotals,
@@ -230,7 +231,7 @@ async function renderGroup(compId, groupKey, licence = null, classLabel = null) 
             legOf,
             status: betterStatus(start?.status || 'Progress', (root?.Rounds || [])[0]?.Status),
             rows,
-            round: (root.Rounds || [])[0],
+            round: combinedRootRound(root),
             start: start && combinedRootStart(start),
             legs: combinedLegColumns(root, start?.legs || []),
             scored: rows.some((a) => Number(a.Result) > 0),
@@ -1473,7 +1474,7 @@ async function renderCombined(compId, key, licence = null) {
     : confirmNote(root?.Enrollments, meet?.confirm || null, startsAt(start.legs[0]?.round));
   if (varmistus) parts.push(confirmNotice(compId, varmistus));
   // Mitalit works as on the event page (renderGroup), over the root's round.
-  const rootRound = (root?.Rounds || [])[0];
+  const rootRound = combinedRootRound(root);
   const rootStart = combinedRootStart(start);
   const scopeTables =
     scopeChoice && scored && scopeChoice.scopes.some((t) => coversStart(t.cover, rootStart))

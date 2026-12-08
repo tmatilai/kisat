@@ -153,6 +153,7 @@ any other measurement goes.
   (2026-08).
 - **Before the meet, the root has no round**, and `Enrollments[]` is its only field with data
   (2026-08).
+- **The root totals `"DNF"` for an athlete whom every leg marks `DNS`** (2026-12).
 
 ## Club-cup points (Seuracup)
 

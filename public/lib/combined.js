@@ -96,11 +96,31 @@ function combinedAthleteKey(alloc) {
   return id == null ? '' : String(id);
 }
 
+// Returns the root's round, with "DNS" in place of a "DNF" total for an athlete
+// who started no leg (docs/tuloslista-api.md, "Combined events (moniottelu)").
+// Code that reads the root's totals calls this, not root.Rounds[0].
+function combinedRootRound(root) {
+  const round = (root?.Rounds || [])[0];
+  if (!round) return round;
+  const started = new Set();
+  for (const sub of root.SubEvents || []) {
+    for (const r of sub.Rounds || []) {
+      for (const h of r.Heats || []) {
+        // A finished field row with no valid try has a Result, "NM" or "NH" (2026-12).
+        for (const a of h.Allocations || []) if (a.Result && a.Result !== 'DNS') started.add(combinedAthleteKey(a));
+      }
+    }
+  }
+  const total = (a) =>
+    a.Result === 'DNF' && combinedAthleteKey(a) && !started.has(combinedAthleteKey(a)) ? { ...a, Result: 'DNS' } : a;
+  return { ...round, Heats: (round.Heats || []).map((h) => ({ ...h, Allocations: (h.Allocations || []).map(total) })) };
+}
+
 // Returns one row per athlete from the root's round, with Result the total and
 // ResultRank the standing. It drops heatIndex, or the name cell prints "Erä 0".
 // Before the meet the unranked Enrollments stand in (docs/tuloslista-api.md).
 function combinedTotals(root) {
-  const rows = totalResults((root?.Rounds || [])[0]).map(({ heatIndex, ...alloc }) => alloc);
+  const rows = totalResults(combinedRootRound(root)).map(({ heatIndex, ...alloc }) => alloc);
   return rows.length ? rows : [...(root?.Enrollments || [])];
 }
 
@@ -168,6 +188,7 @@ export {
   combinedGap,
   combinedLeaderPoints,
   combinedLegColumns,
+  combinedRootRound,
   combinedRootStart,
   combinedStarted,
   combinedTotals,

@@ -143,16 +143,26 @@ test('combined events', () => {
   const rows = combinedTotals(root);
   assert.deepEqual(
     rows.map((a) => a.Result),
-    ['392', '350', '316', '302', '134', '401', 'DNF'],
+    ['392', '350', '316', '302', '134', '401', 'DNF', 'DNS'],
     "the root's own round: the points total as Result, placed by ResultRank",
   );
-  // The guest and the withdrawal are ranked nowhere, so both sort after the
+  // The guest and the withdrawals are ranked nowhere, so they sort after the
   // placed rows.
   assert.equal(rows[5].Name, 'Ilona Vierainen');
   assert.equal(rows[5].ResultRank, null);
   assert.ok(rows[5].NotInCompetition);
   assert.equal(rows[6].Name, 'Pihla Harjoitinen');
   assert.equal(rows[6].ResultRank, null);
+  // The root totals Kerttu DNF, as it does Pihla, but Kerttu started no leg.
+  // (Break on purpose: count a DNS leg row as a start, and Kerttu reads DNF
+  // above. Count no leg row as a start, and Pihla reads DNS.)
+  assert.equal(rows[7].Name, 'Kerttu Malliniemi');
+  assert.equal(root.Rounds[0].Heats[0].Allocations.find((a) => a.Id === 'o8').Result, 'DNF');
+  // A "0" total before the first leg is scored is not a DNS
+  // (docs/tuloslista-api.md, "Combined events (moniottelu)"). (Break on
+  // purpose: drop the DNF check in combinedRootRound and this reads DNS.)
+  const unscored = { Rounds: [{ Heats: [{ Allocations: [{ Athletes: [{ Id: 'x' }], Result: '0' }] }] }] };
+  assert.equal(combinedTotals(unscored)[0].Result, '0');
   // A withdrawal leaves no gap behind it.
   assert.deepEqual(
     rows.map((a) => a.ResultRank).filter((r) => r != null),
@@ -162,7 +172,7 @@ test('combined events', () => {
   // nobody is out.)
   assert.deepEqual(
     [...combinedWithdrawn(rows)],
-    ['o5-a'],
+    ['o5-a', 'o8-a'],
     'out of the ottelu: a total that is not a number, DNS and DNF alike',
   );
   assert.equal(combinedWithdrawn(rows).has('o7-a'), false, 'a guest is ranked nowhere and is not out');
@@ -192,11 +202,11 @@ test('combined events', () => {
   assert.equal(latestLegIndex(legs), 1, 'Pituus is under way, and Kuula has no result yet');
   // (Break on purpose: read a leg's field from Rounds[0].Heats[0] and the
   // 40m column loses its second heat.)
-  assert.equal(legs[0].results.size, 7, 'both heats of the 40m, not the first alone');
+  assert.equal(legs[0].results.size, 8, 'both heats of the 40m, not the first alone');
   assert.equal(
     [...legs[1].results.values()].filter((a) => a.Result).length,
-    5,
-    'five of seven have jumped — the other two get a blank cell, not a zero',
+    6,
+    'the two still to jump get a blank cell, not a zero',
   );
   assert.ok(
     [...legs[2].results.values()].every((a) => !a.Result),
@@ -232,7 +242,7 @@ test('combined events', () => {
   // the sum of the legs' points.
   // A withdrawal's total is not a number, so it is left out.
   const scored = rows.filter((a) => Number.isFinite(Number(a.Result)));
-  assert.equal(scored.length, rows.length - 1);
+  assert.equal(scored.length, rows.length - 2);
   assert.deepEqual(
     scored.map((a) => legs.reduce((sum, l) => sum + (l.results.get(combinedAthleteKey(a))?.CEPoints ?? 0), 0)),
     scored.map((a) => Number(a.Result)),
@@ -255,7 +265,7 @@ test('combined events', () => {
   assert.equal(leader, 392);
   assert.deepEqual(
     rows.map((a) => combinedGap(a, leader)),
-    [null, -42, -76, -90, -258, 9, null],
+    [null, -42, -76, -90, -258, 9, null, null],
   );
   assert.equal(combinedLeaderPoints([]), null, 'nothing ranked first is nothing to measure against');
   assert.equal(combinedGap({ Result: '3000' }, null), null);

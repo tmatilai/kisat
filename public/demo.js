@@ -2659,8 +2659,7 @@ DEMO_EVENTS.e33 = {
 
 // --- The multi-event: three legs and the root they belong to ---
 // This T9 3-ottelu is caught half-run. Its legs, their order and the shape of
-// the marks and CEPoints are a real multi-event's,
-// with six athletes and a guest.
+// the marks and CEPoints are a real multi-event's.
 const DEMO_CE_FACTORS = { UseYouthFormulas: true, A: 5.2632, B: 5.36, C: 0 };
 
 // Each athlete carries [result, CEPoints] for each leg run so far.
@@ -2669,11 +2668,21 @@ const DEMO_OTTELU = [
   { id: 'o2', bib: 702, name: 'Lyyli Testinen', org: DEMO_ORG_TEKI, m40: ['7,26', 194], pituus: ['3.23', 156] },
   { id: 'o3', bib: 703, name: 'Minea Mallinen', org: DEMO_ORG_MALV, m40: ['7,51', 161], pituus: ['3.22', 155] },
   { id: 'o4', bib: 704, name: 'Fanni Kokeinen', org: DEMO_ORG_NAVA, m40: ['7,59', 151], pituus: ['3.19', 151] },
-  // The two still to jump have a 40m score alone. `out` marks one withdrawn.
-  // Her root total is DNF, as a withdrawal's reads,
-  // and the Kuula does not draw her.
+  // The two still to jump have a 40m score alone. `out` holds a withdrawal's
+  // root total, and the Kuula does not draw a withdrawal.
   { id: 'o5', bib: 705, name: 'Pihla Harjoitinen', org: DEMO_ORG_HARJ, m40: ['7,64', 146], pituus: null, out: 'DNF' },
   { id: 'o6', bib: 706, name: 'Vieno Näytteinen', org: DEMO_ORG_NAVA, m40: ['7,76', 134], pituus: null },
+  // Every leg so far marks her DNS, and the root totals her DNF
+  // (docs/tuloslista-api.md, "Combined events (moniottelu)").
+  {
+    id: 'o8',
+    bib: 708,
+    name: 'Kerttu Malliniemi',
+    org: DEMO_ORG_MALV,
+    m40: ['DNS', 0],
+    pituus: ['DNS', 0],
+    out: 'DNF',
+  },
   // A guest outscores the leader and is ranked nowhere, in the standings or a
   // leg. A gap read off the biggest total would
   // measure every row against her (combinedLeaderPoints).
@@ -2772,6 +2781,7 @@ DEMO_EVENTS.e34 = {
             heatRank: 3,
             ce: 134,
           }),
+          demoRunner('o8', 5, 708, 'Kerttu Malliniemi', 'Mallikylän Vire', 'MalV', { result: 'DNS' }),
           // The guest runs the fastest time with points and null in both rank
           // fields, as the API publishes a guest.
           demoRunner('o7', 4, 707, 'Ilona Vierainen', 'Ulkomaalainen Vieras', 'UlkV', {
@@ -2788,8 +2798,8 @@ DEMO_EVENTS.e34 = {
   ],
 };
 
-// The Pituus is half jumped. Two of seven have no mark yet, so the standings
-// leave those cells blank, not 0, and the leg's ladder has points on some rows.
+// The Pituus is half jumped. Two have no mark yet, so the standings leave
+// those cells blank, not 0, and the leg's ladder has points on some rows.
 DEMO_EVENTS.e35 = {
   Id: 'e35',
   Name: 'T9 3-ottelu  Pituus',
@@ -2833,6 +2843,7 @@ DEMO_EVENTS.e35 = {
           }),
           demoFieldAlloc('o5', 5, 705, 'Pihla Harjoitinen', 'Harjoituspiirin Urheilijat', 'HarjU', []),
           demoFieldAlloc('o6', 6, 706, 'Vieno Näytteinen', 'Näyteniemen Vauhti', 'NäVa', []),
+          demoFieldAlloc('o8', 8, 708, 'Kerttu Malliniemi', 'Mallikylän Vire', 'MalV', [['DNS']], { result: 'DNS' }),
           demoFieldAlloc('o7', 7, 707, 'Ilona Vierainen', 'Ulkomaalainen Vieras', 'UlkV', [['3.44'], ['3.52'], ['x']], {
             result: '3.52',
             ce: 195,

@@ -390,8 +390,8 @@ export default async function probe({ D, W, log, ok, wait, appJs, demoJs, libJs,
 
   // 7. A multi-event's leg lists whoever is out of the ottelu under "Ei
   // erissä", as the meet stops drawing them. Only the root's total says why
-  // (combinedWithdrawn, lib/combined.js). The demo's T9 Kuula leaves one of
-  // seven out, and her root total is a DNF (demo.js).
+  // (combinedWithdrawn, lib/combined.js). The demo's T9 Kuula leaves out two of
+  // eight, one with a DNF total and one with a DNS total (demo.js).
   await open('e36');
   const outRows = [...D.querySelectorAll('#app .tbl tbody tr')].map((tr) => tr.textContent.replace(/\s+/g, ' ').trim());
   log(`T9 Kuula "Ei erissä": ${JSON.stringify(outRows)}`);
@@ -400,10 +400,12 @@ export default async function probe({ D, W, log, ok, wait, appJs, demoJs, libJs,
   // (Break on purpose: test the total as `Number(a.Result) < 0` in
   // combinedWithdrawn and the badge goes, as NaN compares false.)
   ok(
-    'the one out of the ottelu is named on the leg she is entered in',
-    outRows.some((t) => t.includes('Pihla Harjoitinen') && t.includes('ei jatka')),
+    'both out of the ottelu are named on the leg they are entered in',
+    ['Pihla Harjoitinen', 'Kerttu Malliniemi'].every((name) =>
+      outRows.some((t) => t.includes(name) && t.includes('ei jatka')),
+    ),
   );
-  ok('and nobody else carries the word', badges.filter((t) => t === 'ei jatka').length === 1);
+  ok('and nobody else carries the word', badges.filter((t) => t === 'ei jatka').length === 2);
   // The guest is ranked nowhere either and is racing all the same. (Break
   // on purpose: mark every unranked root row and she reads withdrawn.)
   ok(
