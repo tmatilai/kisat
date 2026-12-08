@@ -49,7 +49,7 @@ export default async function probe({ W, D, log, ok, wait, appJs, libJs, settle 
   // The heading names the window's first day, off the scan's own answer
   // (scanSince, lib/home.js). The scan is asked for the device's local day.
   const [listing, scan, feed] = await Promise.all([
-    W.fetch('https://cached-public-api.tuloslista.com/live/v1/competition').then((r) => r.json()),
+    W.fetch(`${libJs.API}/competition`).then((r) => r.json()),
     W.fetch(`/api/scan/${watchId}?day=${new Date().toLocaleDateString('sv-SE')}`, {
       headers: { 'x-kisat-client': '1' },
     }).then((r) => r.json()),
