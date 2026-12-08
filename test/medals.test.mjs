@@ -213,7 +213,7 @@ test('isFinalRound/medalFor/followedRows/medalistBoxes/medalTable', () => {
   assert.deepEqual(oona[0].link, { kind: 'combined', key: 'T9 3-ottelu' });
   assert.equal(oona[0].points, true);
   assert.equal(oona[0].alloc.ResultRank, 1);
-  assert.equal(oona[0].total, 7);
+  assert.equal(oona[0].total, 8);
   assert.equal(oona[0].medal, 1);
   assert.equal(oona[0].pending, true, 'the multi-event is under way');
   // An unscored multi-event is a line with nothing on it (meetRows).
@@ -526,7 +526,7 @@ test('isFinalRound/medalFor/followedRows/medalistBoxes/medalTable', () => {
     piiriEntries(schedule, everything, DEMO_DISTRICTS),
     [
       ['demy', 76],
-      ['maly', 62],
+      ['maly', 63],
       [null, 27],
     ],
     'a person once, a club in no piiri under null',
@@ -2098,6 +2098,7 @@ test('isFinalRound/medalFor/followedRows/medalistBoxes/medalTable', () => {
         ['Minea Mallinen', 3, 1],
         ['Fanni Kokeinen', 4, 2],
         ['Vieno Näytteinen', 5, 3],
+        ['Kerttu Malliniemi', null, null],
       ],
     ],
     [

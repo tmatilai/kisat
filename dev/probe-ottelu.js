@@ -129,7 +129,7 @@ export default async function probe({ frame, D, W, log, ok, wait, groupKey, appJ
       .join(' // ')
       .slice(0, 320)}`,
   );
-  ok('one row per athlete, ranked', body.length === 7 && body[0][0] === '1.');
+  ok('one row per athlete, ranked', body.length === 8 && body[0][0] === '1.');
   // A cell leads with its points and has the mark that scored them under,
   // as this is the multi-event's own table. (Break on purpose: swap the two
   // lines in standingsCell and this reads "7,22 200 p.".)
@@ -138,7 +138,7 @@ export default async function probe({ frame, D, W, log, ok, wait, groupKey, appJ
   // together. The page shows "350−42" on two lines.
   ok(
     'the total ranks the table',
-    body.map((r) => (r[5].match(/^\d+/) || [''])[0]).join(',') === '392,350,316,302,134,401,',
+    body.map((r) => (r[5].match(/^\d+/) || [''])[0]).join(',') === '392,350,316,302,134,401,,',
   );
   // Every total but the leader's carries its gap to the leader, muted under
   // it. A guest above the leader reads ahead, as she is ranked against
@@ -257,7 +257,7 @@ export default async function probe({ frame, D, W, log, ok, wait, groupKey, appJ
   log(`40m rows: ${results.join(' // ').slice(0, 240)}`);
   // (Break on purpose: drop pointsRail's IsCombinedEvent branch and every
   // one of these loses its points.)
-  ok('every result carries its score', results.filter((r) => /\d+ p\./.test(r)).length === 7);
+  ok('every result carries its score', results.filter((r) => !r.includes('DNS') && /\d+ p\./.test(r)).length === 7);
   ok('the mark is still the mark', /7,22\s*200 p\./.test(results[0]));
 
   // The leg's page ends with the ottelu's standings table, under the leg's
@@ -276,7 +276,7 @@ export default async function probe({ frame, D, W, log, ok, wait, groupKey, appJ
   ok('the column you are already on is not a link', legPageLinks.join('|') === 'Pituus|Kuula');
   ok(
     'and it is the same table the standings page shows',
-    !!legStandings && [...legStandings.querySelectorAll('tbody tr')].length === 7,
+    !!legStandings && [...legStandings.querySelectorAll('tbody tr')].length === 8,
   );
   ok(
     "below the leg's own results, not above them",
@@ -332,7 +332,7 @@ export default async function probe({ frame, D, W, log, ok, wait, groupKey, appJ
   // off a leg and not the root, and the place becomes the 40m's.)
   ok(
     'with her standing in the ottelu, not in a leg',
-    cells[1] === 'Oona Demoinen' && cells[3] === '1/7' && /^392\s*p\.$/.test(cells[4]),
+    cells[1] === 'Oona Demoinen' && cells[3] === '1/8' && /^392\s*p\.$/.test(cells[4]),
   );
   // The placing is muted until the whole multi-event is finished, as a
   // day-list placing is while its round can still move (combinedWatchLine).
