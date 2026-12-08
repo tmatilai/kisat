@@ -1,4 +1,10 @@
-import { combinedCounts, combinedStarted, combinedTotals } from '../lib/combined.js';
+import {
+  combinedAthleteKey,
+  combinedCounts,
+  combinedStarted,
+  combinedTotals,
+  combinedWithdrawn,
+} from '../lib/combined.js';
 import { confirmCount, confirmRows, confirmSetting, confirmStartAt, watchConfirmations } from '../lib/confirmation.js';
 import { dateRange, parseTs, scheduleDays } from '../lib/dates.js';
 import { meetDay } from '../lib/day.js';
@@ -566,7 +572,7 @@ function linesRow(href, head, lines, extraClass) {
 
 // Draws a line of points on watchAllocLine's five columns, with an empty class
 // column. Points fill the mark column, and the unit fills the badge's slot.
-function pointsWatchLine({ name, team = '', title = null, position, points = null }) {
+function pointsWatchLine({ name, team = '', title = null, position, points = null, mark = '' }) {
   return el(
     'div',
     { class: 'watch-row-athlete' },
@@ -577,7 +583,7 @@ function pointsWatchLine({ name, team = '', title = null, position, points = nul
     el(
       'span',
       { class: 'watch-row-result' },
-      el('span', { class: 'watch-row-mark' }, points ?? ''),
+      el('span', { class: 'watch-row-mark' }, points ?? mark),
       points == null ? null : el('span', { class: 'watch-row-unit' }, 'p.'),
     ),
   );
@@ -597,15 +603,16 @@ async function combinedWatchLines(compId, m, eventIds, targets, store) {
   if (!m.legs.some((l) => eventIds.has(l.eventId))) return [];
   const root = await loadCombinedRoot(store, m.legs).catch(() => null);
   const rows = combinedTotals(root);
+  const out = combinedWithdrawn(rows);
   return rows
     .filter((a) => allocMatches(a, targets, null))
-    .map((a) => combinedWatchLine(a, rows.length, m.status, compId));
+    .map((a) => combinedWatchLine(a, rows.length, m.status, compId, out.has(combinedAthleteKey(a))));
 }
 
 // One followed athlete's line on a multi-event's row. Before any scoring the
 // root ranks everyone 1. on 0 points (docs/tuloslista-api.md), so the line
 // shows neither.
-function combinedWatchLine(alloc, total, status, compId) {
+function combinedWatchLine(alloc, total, status, compId, withdrawn) {
   const club = alloc.Organization?.NameShort || alloc.Organization?.Name || '';
   const scored = Number(alloc.Result) > 0;
   // The placing is muted until the whole multi-event is finished.
@@ -618,6 +625,7 @@ function combinedWatchLine(alloc, total, status, compId) {
     title: club,
     position,
     points: scored ? alloc.Result : null,
+    mark: withdrawn ? alloc.Result : '',
   });
 }
 
