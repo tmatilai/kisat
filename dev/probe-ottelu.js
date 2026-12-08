@@ -340,6 +340,16 @@ export default async function probe({ frame, D, W, log, ok, wait, groupKey, appJ
   // The day list below keeps her own legs.
   const dayRows = [...D.querySelectorAll('#app > .list')].pop().children;
   ok('her three legs are in the day list below', dayRows.length === 3);
+  // Kerttu withdrew, and the root totals her DNS (demo.js). (Break on purpose:
+  // drop `mark` from combinedWatchLine and her line ends blank.)
+  await go('/c/demo#/a/o8-a');
+  const outLine = otteluList()?.querySelector('.watch-row-athlete');
+  const outCells = outLine ? [...outLine.children].map((c) => text(c)) : [];
+  log(`a withdrawal's line: ${JSON.stringify(outCells)}`);
+  ok(
+    "a withdrawal's line carries her DNS and no place",
+    outCells[1] === 'Kerttu Malliniemi' && outCells[3] === '' && outCells[4] === 'DNS',
+  );
 
   // --- The multi-event that has not started ---
   //
