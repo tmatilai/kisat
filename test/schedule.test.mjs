@@ -96,25 +96,8 @@ test('A start whose name names no class', () => {
   const groups = groupRounds([relay, { ...relay, EventName: 'M17 60m', Age: '17', Category: 'Track' }]);
   assert.equal(groups[0].key, '2025-03-02T15:50:00.0000000+00:00|60m');
   assert.equal(groups[1].key, '2025-03-02T15:50:00.0000000+00:00|6x200m viesti');
-  // Temporary: groupForKey's third find opens a link shared before
-  // 2026-09-16 (docs/shims.md). (Break on purpose: drop it, and the link
-  // opens nothing.)
-  assert.equal(groupForKey(groups, '2025-03-02T15:50:00.0000000+00:00|viesti'), groups[1], 'the key before 16.9.2026');
-  assert.equal(groupForKey(groups, '2025-03-02T15:50:00.0000000+00:00|6x200m viesti'), groups[1]);
-  assert.equal(groupForKey(groups, '2025-03-02T15:50:00.0000000+00:00|60'), null);
   const shuttle = groupRounds([{ ...relay, EventName: 'Sukkulaviesti 16x60m' }]);
   assert.equal(shuttle[0].key, '2025-03-02T15:50:00.0000000+00:00|Sukkulaviesti 16x60m');
-  assert.equal(
-    groupForKey(shuttle, '2025-03-02T15:50:00.0000000+00:00|16x60m'),
-    shuttle[0],
-    "20651's key before 17.9.2026",
-  );
-  const spaced = groupRounds([{ ...relay, EventName: '6 x 400 m - mixed' }]);
-  assert.equal(
-    groupForKey(spaced, '2025-03-02T15:50:00.0000000+00:00|x 400 m - mixed'),
-    spaced[0],
-    "18913's key before 16.9.2026",
-  );
   // A classless relay is filed as the adult men, so
   // filedStart files it under the meet's oldest named youth class.
   // (Break on purpose: file it at its own Age, and the chips gain yleinen.)

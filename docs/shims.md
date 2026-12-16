@@ -10,8 +10,6 @@ date. The issue's title is "Delete the <shim> shim (after <date>)" and its body 
 
 | after      | shim                  | what goes                                                                                                     |
 | ---------- | --------------------- | ------------------------------------------------------------------------------------------------------------- |
-| 2026-12-15 | `/sarjat` redirect    | the redirect in `worker.js`, its `run_worker_first` line and its Worker test                                  |
-| 2026-12-15 | relay-formula key     | the third find in `groupForKey` and its test                                                                  |
 | 2026-12-17 | cup club page         | the `/c/<compId>/cup/<orgId>` pattern in `parseRoute`, its test and `probe-cup.js`'s check                    |
 | 2026-12-18 | `/api/clubs` endpoint | the route in `worker.js`, `handleClubs` and its Worker test                                                   |
 | 2026-12-31 | cover filed at 30     | the `filed` test in `coversStart` and its test                                                                |

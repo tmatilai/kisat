@@ -334,9 +334,6 @@ export default {
       // A shared /aidat link lands on /mitat, and the browser carries the
       // fragment. The redirect is temporary (docs/shims.md).
       if (url.pathname === '/aidat') return Response.redirect(`${url.origin}${TABLE_PAGE_PATH}${url.search}`, 302);
-      // The /sarjat redirect is temporary the same way (docs/shims.md).
-      if (url.pathname === '/sarjat')
-        return Response.redirect(`${url.origin}${MEDAL_SEASON_PAGE_PATH}${url.search}`, 302);
       // A day's D.M.YYYY path lands on its YYYY-MM-DD one. The redirect is
       // temporary the same way (legacyDayPath, docs/shims.md).
       const dayPath = legacyDayPath(url.pathname);

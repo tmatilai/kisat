@@ -185,16 +185,10 @@ function startKeyOf(key) {
 }
 
 // Returns the start a /g/ key names (groupRounds). The second find is a
-// temporary shim for a key written under its row's own offset, and the third
-// for a relay link whose key leaves out the relay's formula or word
+// temporary shim for a key written under its row's own offset
 // (docs/shims.md).
 function groupForKey(groups, key) {
-  return (
-    (groups || []).find((g) => g.key === key) ||
-    (groups || []).find((g) => g.key === startKeyOf(key)) ||
-    (groups || []).find((g) => classlessName(g.event) && `${g.ts}|${g.event.split(' ').slice(1).join(' ')}` === key) ||
-    null
-  );
+  return (groups || []).find((g) => g.key === key) || (groups || []).find((g) => g.key === startKeyOf(key)) || null;
 }
 
 // Groups rounds sharing a start time and event name into one start, over Track,
