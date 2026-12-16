@@ -1779,14 +1779,11 @@ try {
       /property="og:title" content="Digestikisat · Juoksut"/,
       'served from the seeded calendar here as well',
     );
-    // The shared /aidat and /sarjat redirect with their query until their
-    // shims go (docs/shims.md). /valineet is not a path.
+    // A shared /aidat link redirects with its query until its shim goes
+    // (docs/shims.md). /valineet is not a path.
     const old = await fetch(`${BASE}/aidat?mode=juoksut`, { redirect: 'manual' });
     assert.equal(old.status, 302);
     assert.equal(old.headers.get('location'), `${BASE}/mitat?mode=juoksut`);
-    const oldSeason = await fetch(`${BASE}/sarjat?mode=kisat`, { redirect: 'manual' });
-    assert.equal(oldSeason.status, 302);
-    assert.equal(oldSeason.headers.get('location'), `${BASE}/mestaruudet?mode=kisat`);
     // A day's D.M.YYYY path redirects to its YYYY-MM-DD one until its shim goes.
     for (const [path, to] of [
       ['/c/99001/d/8.8.2026?mode=kisat', '/c/99001/d/2026-08-08?mode=kisat'],
