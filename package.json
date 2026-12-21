@@ -6,9 +6,9 @@
   "devDependencies": {
     "esbuild": "0.28.2",
     "eslint": "10.17.0",
-    "playwright-core": "1.66.0",
+    "playwright-core": "1.66.1",
     "prettier": "3.10.3",
-    "wrangler": "4.173.1"
+    "wrangler": "4.176.0"
   },
   "dependencies": {
     "parse5": "8.1.1"
