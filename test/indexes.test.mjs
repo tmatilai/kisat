@@ -10,6 +10,7 @@ import { DIGEST_VERSION, buildDigest, digestPeople, scheduleEventOrder } from '.
 import {
   ATHLETE_INDEX_VERSION,
   MEET_CRAWL_FLOOR,
+  MEET_CRAWL_VERSION,
   MEET_INDEX_VERSION,
   ORG_INDEX_VERSION,
   archivedListingRows,
@@ -69,7 +70,7 @@ test('meet index', () => {
   });
   const todayIso = '2026-09-13';
 
-  const first = mergeMeetIndex(null, listingMeets(listing), { todayIso });
+  const first = mergeMeetIndex(null, listingMeets(listing));
   assert.equal(first.changed, true);
   assert.deepEqual(
     first.index.meets,
@@ -80,65 +81,18 @@ test('meet index', () => {
     'newest first, the raw Location kept for meetPlace',
   );
   // (Break on purpose: mark every merge changed, and the cron writes each run.)
-  assert.equal(
-    mergeMeetIndex(first.index, listingMeets(listing), { todayIso }).changed,
-    false,
-    're-merging the listing is no write',
-  );
-  const renamed = mergeMeetIndex(first.index, [{ id: 20500, name: 'Demon syyskisat 2026', date: '2026-09-12' }], {
-    todayIso,
-  });
+  assert.equal(mergeMeetIndex(first.index, listingMeets(listing)).changed, false, 're-merging the listing is no write');
+  const renamed = mergeMeetIndex(first.index, [{ id: 20500, name: 'Demon syyskisat 2026', date: '2026-09-12' }]);
   assert.equal(renamed.changed, true);
   assert.equal(renamed.index.meets.length, 2, 'a numeric id matches the stored string one');
   assert.equal(renamed.index.meets[0][1], 'Demon syyskisat 2026', 'a later name wins');
-  assert.equal(
-    mergeMeetIndex(first.index, [{ id: 1, name: '' }], { todayIso }).changed,
-    false,
-    'a nameless meet is not indexed',
-  );
-  // The index is two seasons wide (seasonYears, docs/backend.md). (Break on
-  // purpose: keep every stored row, and 2025's meets stay in 2027.)
-  const older = mergeMeetIndex(first.index, [{ id: 16500, name: 'Talvikisat', date: '2024-12-30' }], { todayIso });
-  assert.equal(older.changed, false, 'a meet before the seasons is not indexed');
-  const lastSeason = mergeMeetIndex(first.index, [{ id: 16500, name: 'Talvikisat', date: '2025-01-04' }], { todayIso });
-  assert.equal(lastSeason.index.meets.length, 3, 'last season is still one of them');
-  const rolled = mergeMeetIndex(lastSeason.index, listingMeets(listing), { todayIso: '2027-01-01' });
-  assert.deepEqual(
-    rolled.index.meets.map((r) => r[0]),
-    ['20500', '20410'],
-    'and is pruned once the season is two back',
-  );
-  assert.equal(rolled.changed, true, 'so the pruned index is written');
-  // A meet `keepOld` takes stays past its two seasons, back to the floor, and
-  // keepOld sees the row as a meet. (Break on purpose: drop keepOld from the
-  // stored rows, and last season's championship goes in 2027.)
-  const championship = (m) => /mestaruus/.test(m.name);
-  const withPm = mergeMeetIndex(
-    lastSeason.index,
-    [{ id: 16501, name: 'Demon piirinmestaruus', date: '2025-02-01', organizationName: 'Demon Urheilijat' }],
-    { todayIso },
-  );
-  assert.deepEqual(
-    mergeMeetIndex(withPm.index, [], { todayIso: '2027-01-01', keepOld: championship }).index.meets.map((r) => r[0]),
-    ['20500', '20410', '16501'],
-    'a championship stays and an ordinary meet goes',
-  );
-  assert.equal(
-    mergeMeetIndex(first.index, [{ id: 16502, name: 'Demon aluemestaruus', date: '2025-06-01' }], {
-      todayIso: '2027-01-01',
-      keepOld: championship,
-    }).index.meets.some((r) => r[0] === '16502'),
-    true,
-    'a championship found late is indexed too',
-  );
-  assert.equal(
-    mergeMeetIndex(first.index, [{ id: 16400, name: 'Vanha mestaruus', date: '2024-12-30' }], {
-      todayIso: '2027-01-01',
-      keepOld: championship,
-    }).changed,
-    false,
-    'but nothing before the floor is kept',
-  );
+  assert.equal(mergeMeetIndex(first.index, [{ id: 1, name: '' }]).changed, false, 'a nameless meet is not indexed');
+  // (Break on purpose: drop the SEASON_FIRST_YEAR test, and 2024's meet is
+  // indexed.)
+  const older = mergeMeetIndex(first.index, [{ id: 16400, name: 'Talvikisat', date: '2024-12-30' }]);
+  assert.equal(older.changed, false, 'a meet before SEASON_FIRST_YEAR is not indexed');
+  const firstYear = mergeMeetIndex(first.index, [{ id: 16500, name: 'Talvikisat', date: '2025-01-04' }]);
+  assert.equal(firstYear.index.meets.at(-1)[0], '16500', 'a meet in SEASON_FIRST_YEAR is indexed, and sorts last');
   assert.deepEqual(
     meetIndexMeets({ v: MEET_INDEX_VERSION + 1, meets: [['1', 'Vanha', '', '', '']] }),
     [],
@@ -172,13 +126,12 @@ test('meet index', () => {
   );
   assert.equal(meetIndexClosed(paired.index, []).changed, false, 'a record not read says nothing');
   assert.equal(
-    mergeMeetIndex(paired.index, listingMeets(listing), { todayIso }).changed,
+    mergeMeetIndex(paired.index, listingMeets(listing)).changed,
     false,
     're-merging the listing beside a pair is no write',
   );
   assert.deepEqual(
-    mergeMeetIndex(paired.index, [{ id: 20500, name: 'Demon syyskisat 2026', date: '2026-09-12' }], { todayIso }).index
-      .meets[0][5],
+    mergeMeetIndex(paired.index, [{ id: 20500, name: 'Demon syyskisat 2026', date: '2026-09-12' }]).index.meets[0][5],
     ['demy', 'maly'],
     'a renamed meet keeps its pair',
   );
@@ -218,23 +171,14 @@ test('meet index', () => {
     ['20500', '20410', '20499'],
   );
   assert.deepEqual(run.index.meets[2], ['20499', 'Testilän kevätkisat', '2026-05-02', '', 'Testilän Kisa']);
-  assert.deepEqual(run.index.crawl, { next: 20496 });
+  assert.deepEqual(run.index.crawl, { v: MEET_CRAWL_VERSION, next: 20496 });
   const oldRun = meetCrawlApply(
     first.index,
     plan,
     [{ id: 20499, status: 200, props: props(20499, 'Testilän talvikisat', '2024-02-03T09:00:00+00:00') }],
     { todayIso, floor: 20400 },
   );
-  assert.equal(oldRun.index.meets.length, 2, 'the backfill adds no meet before the seasons');
-  // The crawl passes keepOld to the merge. (Break on purpose: drop it from
-  // meetCrawlApply, and the crawl prunes what the listing's merge kept.)
-  const keptRun = meetCrawlApply(
-    first.index,
-    plan,
-    [{ id: 20499, status: 200, props: props(20499, 'Testilän aluemestaruus', '2025-02-03T09:00:00+00:00') }],
-    { todayIso: '2027-01-01', floor: 20400, keepOld: () => true },
-  );
-  assert.ok(keptRun.index.meets.some((r) => r[0] === '20499'));
+  assert.equal(oldRun.index.meets.length, 2, 'the crawl adds no meet before SEASON_FIRST_YEAR');
   assert.deepEqual(
     meetCrawlPlan(run.index, { top: 20500, budget: 2, floor: 20400 }).ids,
     [20496, 20495],
@@ -256,7 +200,7 @@ test('meet index', () => {
     ],
     { todayIso, floor: 20400 },
   );
-  assert.deepEqual(throttled.index.crawl, { next: 20498 });
+  assert.deepEqual(throttled.index.crawl, { v: MEET_CRAWL_VERSION, next: 20498 });
   assert.equal(throttled.index.meets.length, 3, 'what was found before the stop is kept');
 
   // Past the floor the backfill is done, and a run asks and writes nothing.
@@ -264,10 +208,15 @@ test('meet index', () => {
   const last = meetCrawlPlan(run.index, { top: 20500, budget: 40, floor: 20494 });
   assert.deepEqual(last.ids, [20496, 20495, 20494]);
   const done = meetCrawlApply(run.index, last, [], { todayIso, floor: 20494 }).index;
-  assert.deepEqual(done.crawl, { done: true });
+  assert.deepEqual(done.crawl, { v: MEET_CRAWL_VERSION, done: true });
   const after = meetCrawlPlan(done, { top: 20600, budget: 40, floor: 20494 });
   assert.deepEqual(after, { ids: [], next: null });
   assert.equal(meetCrawlApply(done, after, [], { todayIso }).changed, false);
+  // A finished crawl of another version starts from the top again, and skips
+  // the indexed ids. (Break on purpose: drop the version test in
+  // meetCrawlPlan, and no id is planned.)
+  const earlier = { ...done, crawl: { done: true } };
+  assert.deepEqual(meetCrawlPlan(earlier, { top: 20500, budget: 2, floor: 20494 }).ids, [20498, 20497]);
   assert.equal(MEET_CRAWL_FLOOR, 16460);
 
   // Home's search adds the index's meets the listing lacks, in its shape.

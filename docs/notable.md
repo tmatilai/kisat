@@ -11,8 +11,6 @@ entry is a meet that is held every year, and its `comps` lists the meets of each
   year to year.
 - **A meet whose results are on another site is listed by the `id` of its row in `elsewhere.json`.**
   That row stands alone and has `sm: false` (`docs/elsewhere.md`).
-- **A Tuloslista meet must be added within two seasons (`seasonYears`)**, before the meet index
-  drops it. The meet index keeps a listed meet permanently.
 - **One year's edition can be several meets.** Their medals are summed in the year's row.
 - **A notable meet's medals are its own places 1 to 3, counted over every club.**
 - **An entry's `id` must differ from every scope's id and from `seura`.**

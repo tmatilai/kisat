@@ -56,7 +56,6 @@ import {
   medalistIndexDue,
   medalistMeets,
   medalistOwnId,
-  meetChampionships,
   meetMedalsBody,
   mergeMedalistIndex,
   nameMedalists,
@@ -1268,20 +1267,16 @@ const MEETS_KEY = 'meets:v1';
 // "The meet index").
 const MEET_CRAWL_BUDGET = 400;
 
-// A championship or a notable meet stays in the meet index past its two
-// seasons, so its year still lists it (mergeMeetIndex).
-const keepChampionship = (m) => isNotableMeet(notable, m.id) || meetChampionships(m, districts, elsewhere).length > 0;
-
 // Crawls the meet index. The cron is the key's only writer, so the write
-// cannot race. The key has no TTL, as the merge prunes by season. An answer
-// other than a meet or a 404 ends the run (meetCrawlStops).
+// cannot race. An answer other than a meet or a 404 ends the run
+// (meetCrawlStops).
 async function crawlMeets(env) {
   const startMs = Date.now();
   const stored = await env.ROSTER.get(MEETS_KEY, 'json');
   const res = await fetch(`${API}/competition`).catch(() => null);
   const listing = res?.ok ? await upstreamJson(res) : null;
   if (!listing) console.warn(`meets: listing fetch failed (${res?.status ?? 'network'})`);
-  const merged = mergeMeetIndex(stored, listingMeets(listing), { todayIso: todayIso(), keepOld: keepChampionship });
+  const merged = mergeMeetIndex(stored, listingMeets(listing));
   const ids = (listing || []).map((c) => Number(c.Id)).filter(Number.isFinite);
   const plan = meetCrawlPlan(merged.index, { top: ids.length ? Math.max(...ids) : null, budget: MEET_CRAWL_BUDGET });
 
@@ -1292,7 +1287,7 @@ async function crawlMeets(env) {
     answers.push({ id, status, props: r?.ok ? await r.json().catch(() => null) : null });
     if (meetCrawlStops(status)) break;
   }
-  const applied = meetCrawlApply(merged.index, plan, answers, { todayIso: todayIso(), keepOld: keepChampionship });
+  const applied = meetCrawlApply(merged.index, plan, answers, { todayIso: todayIso() });
   const { index } = applied;
   const stop = answers.find((a) => meetCrawlStops(a.status));
   console.log(
