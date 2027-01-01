@@ -39,7 +39,7 @@ All keys are in the `ROSTER` namespace, except the Watches.
 | `t4r:v8:<id>`                                           | `t4rPagesOf`                                         | 45 days                                      |
 | `orgs:v1`                                               | `cacheOrgs`, only on a change                        | never, and never pruned                      |
 | `athletes:v1`                                           | `cacheAthletes` only on a change, `backfillAthletes` | never, pruned to two seasons (`seasonYears`) |
-| `meets:v1`                                              | the cron only                                        | never, pruned as in "The meet index"         |
+| `meets:v1`                                              | the cron only                                        | never                                        |
 | `watch:<id>` in `WATCHES`                               | the Watch handlers                                   | 180 days after the last write                |
 
 `[tag]` is `elsewhereTag`, which is empty for a meet not listed in `elsewhere.json`
@@ -285,9 +285,9 @@ app can follow a person with no meet open.
 `meets:v1` stores every meet found by the listing or the crawler, so the front page's search reaches
 past the listing's month. `GET /api/meets` returns it.
 
-- **The index keeps two seasons (`seasonYears`), plus the championships and notable meets back to
-  `SEASON_FIRST_YEAR`.** A year's medal page lists its meets from the index only, so a meet removed
-  from the index disappears from its year.
+- **The index keeps every meet from `SEASON_FIRST_YEAR` on, even one that Tuloslista no longer
+  returns.** A year's medal page lists its meets from the index only, so a meet removed from the
+  index disappears from its year.
 - **A cron run sends `/properties` requests for up to `MEET_CRAWL_BUDGET` ids, one at a time.** The
   budget stays within the cron's ten minutes and the Workers Paid plan's 10,000 subrequests per
   request.

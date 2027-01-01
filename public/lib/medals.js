@@ -946,7 +946,7 @@ function medalSeasonMeetHolds(meet, cover = null) {
 }
 
 // Returns the scopes a meet index row is the championship of (defaultScopes).
-// A meet with any is on a scope's year, and the meet index keeps it for good.
+// A meet with any is on a scope's year.
 function meetChampionships(m, districts, elsewhere = null) {
   return defaultScopes(
     m.name,
@@ -1100,7 +1100,7 @@ function notableDue(notable, meets, today, elsewhere = null) {
   });
 }
 
-// Says whether the meet index keeps a row for good as a notable meet's.
+// Says whether notable.json lists the meet.
 function isNotableMeet(notable, id) {
   return (notable?.meets || []).some((n) => n.comps.some((c) => String(c) === String(id)));
 }

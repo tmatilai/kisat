@@ -55,14 +55,18 @@ function orgIndexClubs(index) {
 // entries are closed (meetIndexClosed), newest first. Another version reads as
 // empty.
 const MEET_INDEX_VERSION = 1;
+// Raise this to make the crawler ask again about the ids that the index
+// lacks. Raising MEET_INDEX_VERSION would also empty the index, and a meet
+// that Tuloslista no longer returns would be lost.
+const MEET_CRAWL_VERSION = 2;
 
 // No id below this answers (docs/tuloslista-api.md, "The listing").
 const MEET_CRAWL_FLOOR = 16460;
 // The meet at the floor is in this year, so no season before it is indexed.
 const SEASON_FIRST_YEAR = 2025;
 
-// Returns this year and last, the years a season is read for and the meet and
-// athlete indexes keep. Neither is before SEASON_FIRST_YEAR.
+// Returns this year and last, the years a season is read for and the athlete
+// index keeps. Neither is before SEASON_FIRST_YEAR.
 function seasonYears(todayIso) {
   const year = Number(String(todayIso).slice(0, 4));
   return [year, year - 1].filter((y) => y >= SEASON_FIRST_YEAR);
@@ -98,28 +102,13 @@ function propertiesMeetRow(props) {
 }
 
 // Returns {index, changed} over meets {id, name, date, location,
-// organizationName}. A later value wins, and a nameless meet is skipped. The
-// index keeps seasonYears' two seasons, old rows and new alike. Before them,
-// back to SEASON_FIRST_YEAR, it keeps the meets `keepOld` takes, which are the
-// championships (docs/backend.md, "The meet index").
-function mergeMeetIndex(index, meets, { todayIso, keepOld = () => false }) {
-  const keep = seasonYears(todayIso);
-  const kept = (m) => {
-    const year = Number(String(m.date).slice(0, 4));
-    return keep.includes(year) || (year >= SEASON_FIRST_YEAR && year < Math.min(...keep) && keepOld(m));
-  };
+// organizationName}. It removes no row (docs/backend.md, "The meet index").
+function mergeMeetIndex(index, meets) {
   const base = meetIndexOf(index);
-  const rows = new Map();
+  const rows = new Map(base.meets.map((r) => [String(r[0]), r]));
   let changed = index?.v !== MEET_INDEX_VERSION;
-  for (const r of base.meets || []) {
-    if (!kept(meetOfRow(r))) {
-      changed = true;
-      continue;
-    }
-    rows.set(String(r[0]), r);
-  }
   for (const m of meets || []) {
-    if (m?.id == null || !m.name || !kept(m)) continue;
+    if (m?.id == null || !m.name || !(Number(String(m.date).slice(0, 4)) >= SEASON_FIRST_YEAR)) continue;
     const row = [String(m.id), m.name, m.date || '', m.location || '', m.organizationName || ''];
     const prev = rows.get(row[0]);
     if (prev && row.every((v, i) => v === prev[i])) continue;
@@ -170,8 +159,9 @@ function meetOfRow([id, name, date, location, organizationName, closed]) {
 // `top` down to the floor past indexed ids, and none once the backfill is done.
 function meetCrawlPlan(index, { top, budget, floor = MEET_CRAWL_FLOOR }) {
   const base = meetIndexOf(index);
-  let next = base.crawl?.next ?? top;
-  if (base.crawl?.done || next == null) return { ids: [], next: null };
+  const crawl = base.crawl?.v === MEET_CRAWL_VERSION ? base.crawl : null;
+  let next = crawl?.next ?? top;
+  if (crawl?.done || next == null) return { ids: [], next: null };
   const known = new Set(base.meets.map((r) => r[0]));
   const ids = [];
   for (; next >= floor && ids.length < budget; next--) {
@@ -188,9 +178,8 @@ function meetCrawlStops(status) {
 
 // Returns the index after a run. `answers` are {id, status, props} in the
 // order asked, up to the one that stopped it. A meet is kept only once it is
-// over, as one ahead of the listing may be unpublished. `keepOld` is
-// mergeMeetIndex's.
-function meetCrawlApply(index, plan, answers, { todayIso, keepOld, floor = MEET_CRAWL_FLOOR }) {
+// over, as one ahead of the listing may be unpublished.
+function meetCrawlApply(index, plan, answers, { todayIso, floor = MEET_CRAWL_FLOOR }) {
   let base = meetIndexOf(index);
   if (plan.next == null) return { index: base, changed: false };
   const failed = answers.find((a) => meetCrawlStops(a.status));
@@ -201,9 +190,10 @@ function meetCrawlApply(index, plan, answers, { todayIso, keepOld, floor = MEET_
       return row && row.date && row.date < todayIso ? { ...row, id: a.id } : null;
     })
     .filter(Boolean);
-  base = mergeMeetIndex(base, found, { todayIso, keepOld }).index;
+  base = mergeMeetIndex(base, found).index;
   const next = failed ? failed.id : plan.next;
-  return { index: { ...base, crawl: next < floor ? { done: true } : { next } }, changed: true };
+  const crawl = { v: MEET_CRAWL_VERSION, ...(next < floor ? { done: true } : { next }) };
+  return { index: { ...base, crawl }, changed: true };
 }
 
 // Returns listing-shaped rows for home's search of the meets the listing lacks.
@@ -303,6 +293,7 @@ function digestSeasonPeople(digest, todayIso) {
 export {
   ATHLETE_INDEX_VERSION,
   MEET_CRAWL_FLOOR,
+  MEET_CRAWL_VERSION,
   MEET_INDEX_VERSION,
   ORG_INDEX_VERSION,
   SEASON_FIRST_YEAR,
