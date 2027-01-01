@@ -160,10 +160,6 @@ export default async function probe({ D, W, log, ok, groupKey, appJs, settle, ba
     W.location.pathname === '/c/democup/cup/s/1' &&
       text(D.querySelector('#app .pick-head span')) === 'Demon Urheilijat',
   );
-  // Temporary: a link to a club's own page, /c/<compId>/cup/<orgId>, opens
-  // the pick (the cup club page shim, docs/shims.md).
-  await go('/c/democup/cup/3');
-  ok('the old club page opens the pick', text(D.querySelector('#app .pick-head span')) === 'Testilän Kisa');
 
   // --- A followed club's line on the cup row, set by the club quick-filter ---
   await go('/c/democup#/s/4');

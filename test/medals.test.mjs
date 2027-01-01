@@ -1920,16 +1920,12 @@ test('isFinalRound/medalFor/followedRows/medalistBoxes/medalTable', () => {
   );
   // A cover reads a row's class off its event name, as the class filter
   // does, and not off the Age a masters' row is filed at. (Break on purpose:
-  // read startAge in coversStart.)
+  // read Number(start.Age) in coversStart.)
   const m65 = Object.values(schedule)
     .flat()
     .find((r) => r.EventName === 'M65 60m aidat');
   assert.equal(coversStart({ ages: [65], events: null }, m65), true);
   assert.equal(coversStart({ ages: [50], events: null }, m65), false);
-  // Temporary: a cover picked before 2026-09-27 names the row by the Age it
-  // is filed at (docs/shims.md). (Break on purpose: drop `filed` in
-  // coversStart.)
-  assert.equal(coversStart({ ages: [30], events: null }, m65), true);
   assert.ok(
     choices.events.includes('3-ottelu') && !choices.events.some((e) => e.startsWith('3-ottelu ')),
     'an ottelu once, not a leg',

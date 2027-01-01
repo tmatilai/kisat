@@ -81,7 +81,6 @@ import {
   DEMO_IDS,
   MEDAL_SEASON_PAGE_PATH,
   TABLE_PAGE_PATH,
-  legacyDayPath,
   parseRoute,
   previewEnv,
   routeModules,
@@ -257,7 +256,6 @@ function preloadModules(response, paths) {
 // pattern's groups, URI-decoded. test-worker.mjs asserts each route's 405.
 const API_ROUTES = [
   { re: /^\/api\/search$/, GET: (r) => handleSearch(r.env, r.request, r.url) },
-  { re: /^\/api\/clubs$/, GET: (r) => handleClubs(r.env) },
   { re: /^\/api\/meets$/, GET: (r) => handleMeets(r.env) },
   { re: /^\/api\/roster\/([^/]+)$/, GET: (r, id) => handleRoster(id, r.env, r.request, r.ctx) },
   { re: /^\/api\/meet\/([^/]+)$/, GET: (r, id) => handleMeet(id, r.env, r.request) },
@@ -330,13 +328,6 @@ export default {
         altUrl.pathname = alt;
         return env.ASSETS.fetch(new Request(altUrl, request));
       }
-      // A shared /aidat link lands on /mitat, and the browser carries the
-      // fragment. The redirect is temporary (docs/shims.md).
-      if (url.pathname === '/aidat') return Response.redirect(`${url.origin}${TABLE_PAGE_PATH}${url.search}`, 302);
-      // A day's D.M.YYYY path lands on its YYYY-MM-DD one. The redirect is
-      // temporary the same way (legacyDayPath, docs/shims.md).
-      const dayPath = legacyDayPath(url.pathname);
-      if (dayPath) return Response.redirect(`${url.origin}${dayPath}${url.search}`, 302);
       // The document is per host too, rewritten in the stream (siteMeta,
       // lib/routes.js). Under a meet's path it names the meet.
       const meetPath = url.pathname.startsWith(MEET_PATH_PREFIX);
@@ -1134,20 +1125,6 @@ async function cacheOrgs(env, roster) {
   await env.ROSTER.put(ORGS_KEY, JSON.stringify(index));
   console.log(`orgs: index now ${index.orgs.length} clubs`);
   return index;
-}
-
-// Answers the whole club list to an open app whose app.js still asks for it.
-// The route is a temporary shim (docs/shims.md).
-async function handleClubs(env) {
-  const clubs = orgIndexClubs(await env.ROSTER.get(ORGS_KEY, 'json'));
-  return new Response(JSON.stringify({ clubs }), {
-    headers: {
-      'content-type': 'application/json; charset=utf-8',
-      'cache-control': 'public, max-age=600',
-      'x-content-type-options': 'nosniff',
-      'x-clubs': String(clubs.length),
-    },
-  });
 }
 
 // --- Athlete index (see mergeAthleteIndex, lib/indexes.js) ---------------

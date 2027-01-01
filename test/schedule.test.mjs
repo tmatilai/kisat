@@ -33,7 +33,6 @@ import {
   eventStore,
   fieldMayChange,
   filedStart,
-  groupForKey,
   groupRounds,
   groupStatuses,
   hasEarlierRound,
@@ -50,7 +49,6 @@ import {
   scheduleStatuses,
   startCounts,
   startFinished,
-  startKeyOf,
 } from '../public/lib/schedule.js';
 import { DEMO_CUP_ID, DEMO_EVENTS, DEMO_ID, demoResponse, demoSchedule } from '../public/demo.js';
 
@@ -872,13 +870,6 @@ test('roundGroupKey: one start under two offsets', () => {
     roundGroupKey({ BeginDateTimeWithTZ: '2026-08-08T11:00', EventName: 'H21 Sprintti' }),
     '2026-08-08T11:00|Sprintti',
   );
-  // Temporary: a key written under its row's own offset still opens its
-  // start, and a count stored under it moves to the new key (startKeyOf,
-  // docs/shims.md). (Break on purpose: drop groupForKey's second find.)
-  const old = `${rows.find((r) => roundGroupKey(r) !== `${r.BeginDateTimeWithTZ}|Kolmiloikka`).BeginDateTimeWithTZ}|Kolmiloikka`;
-  assert.equal(groupForKey(groups, old), groups[0], 'the key before 19.10.2026');
-  assert.equal(startKeyOf(old), groups[0].key);
-  assert.equal(startKeyOf('no bar'), 'no bar');
 });
 
 // --- previousRoundField: an undrawn round's field off the round before it,

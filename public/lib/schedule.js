@@ -177,18 +177,9 @@ function startTs(ts) {
   return Number.isFinite(t) ? `${new Date(t).toISOString().slice(0, 19)}.0000000+00:00` : ts;
 }
 
-// Temporary: rewrites a start's key written under its row's own offset into
-// groupRounds' form (docs/shims.md).
-function startKeyOf(key) {
-  const bar = String(key).indexOf('|');
-  return bar > 0 ? `${startTs(key.slice(0, bar))}${key.slice(bar)}` : key;
-}
-
-// Returns the start a /g/ key names (groupRounds). The second find is a
-// temporary shim for a key written under its row's own offset
-// (docs/shims.md).
+// Returns the start a /g/ key names (groupRounds).
 function groupForKey(groups, key) {
-  return (groups || []).find((g) => g.key === key) || (groups || []).find((g) => g.key === startKeyOf(key)) || null;
+  return (groups || []).find((g) => g.key === key) || null;
 }
 
 // Groups rounds sharing a start time and event name into one start, over Track,
@@ -498,5 +489,4 @@ export {
   scheduleStatuses,
   startCounts,
   startFinished,
-  startKeyOf,
 };
