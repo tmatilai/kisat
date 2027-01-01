@@ -256,10 +256,12 @@ seedKv('athletes:v1', ATHLETE_INDEX);
 seedKv('meets:v1', MEET_INDEX);
 seedKv('medalseason:v4:99101', MEDAL_SEASON_RECORD);
 seedKv('cupseason:v2:testi-c2', CUP_SEASON_RECORD);
-// The year leaves out a meet over with no medal (medalSeasonMeetEmpty).
+// The year leaves out a meet over with no medal (medalSeasonMeetEmpty). A record
+// built on its `lastDay` does not count as over, so a `lastDay` of 1 January
+// would fail the test on that day.
 seedKv('medalseason:v4:testi-s3', {
   builtAt: Date.now(),
-  lastDay: `${SEASON_YEAR}-01-01`,
+  lastDay: STALE_DAY,
   starts: [],
   names: [],
   unknown: [],
@@ -1561,11 +1563,7 @@ try {
       404,
       'a scope districts.json does not have',
     );
-    assert.equal(
-      (await api(`/api/medalseason/helsy/${Number(SEASON_YEAR) - 2}`)).status,
-      400,
-      'a year the index does not keep',
-    );
+    assert.equal((await api('/api/medalseason/helsy/2024')).status, 400, 'the year before SEASON_FIRST_YEAR');
     assert.equal((await api('/api/medalseason/helsy/vuosi')).status, 400);
     assert.equal((await api(`/api/medalseason/helsy/${SEASON_YEAR}`, { method: 'POST' })).status, 405);
     assert.equal(
