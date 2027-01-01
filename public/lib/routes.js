@@ -172,9 +172,6 @@ function parseRoute(pathname, hash = '') {
   // route table").
   if ((m = path.match(/^\/c\/([\w-]+)\/l\/([^?]+)$/)))
     return { view: 'medalStart', compId: m[1], name: m[2], ...parseAthleteYearsHash(hash) };
-  // A club's cup page at /cup/<orgId> is the meet's cup page with the club
-  // picked. This shim is temporary (docs/shims.md).
-  if ((m = path.match(/^\/c\/(\w+)\/cup\/(\d+)$/))) return { view: 'cup', compId: m[1], club: m[2] };
   // The kenttä link carries an index id or a bare length, which is stored on
   // the way to the schedule view (docs/venues.md).
   if ((m = path.match(/^\/c\/([\w-]+)\/k\/([\w-]+)$/))) return { view: 'venueLink', compId: m[1], venueId: m[2] };
@@ -268,13 +265,6 @@ function routeMode(route) {
   if (JUOKSUT_ONLY_VIEWS.includes(route.view)) return 'juoksut';
   if (KISAT_ONLY_VIEWS.includes(route.view) || ALONE_ID_RE.test(route.compId ?? '')) return 'kisat';
   return null;
-}
-
-// Returns a day's path with its D.M.YYYY key as YYYY-MM-DD, or null. worker.js
-// redirects such a path. This shim is temporary (docs/shims.md).
-function legacyDayPath(pathname) {
-  const m = String(pathname ?? '').match(/^(\/c\/[\w-]+\/(?:d|aidat)\/)(\d{1,2}\.\d{1,2}\.\d{4})$/);
-  return m ? `${m[1]}${fiToIsoDay(m[2])}` : null;
 }
 
 // Returns the path of a meet's day (parseRoute), from the schedule's day key.
@@ -567,17 +557,17 @@ function normalizeCompView(v) {
     ottelut: v?.ottelut !== false,
     // recentOpen is home's Viimeksi katsotut fold, closed until opened.
     recentOpen: v?.recentOpen === true,
-    scopes: normalizeScopes(v?.scopes ?? v?.piirit), // piirit is a temporary shim (docs/shims.md)
+    scopes: normalizeScopes(v?.scopes),
   };
 }
 
-// null is unset, so the meet's own defaults apply, where [] is a choice. A bare
-// id is a stored piirit choice, a temporary shim (docs/shims.md).
+// null means unset, and the meet's own defaults apply. [] means that no scope is
+// chosen.
 function normalizeScopes(scopes) {
   if (!Array.isArray(scopes)) return null;
   const out = new Map();
   for (const s of scopes) {
-    const id = typeof s === 'string' ? s : s?.id;
+    const id = s?.id;
     if (typeof id === 'string' && id && !out.has(id)) out.set(id, { id, cover: normalizeCover(s?.cover) });
   }
   return [...out.values()].slice(0, SCOPES_MAX);
@@ -710,7 +700,6 @@ export {
   keyringPairs,
   layerCloseAction,
   layerPopAction,
-  legacyDayPath,
   medalStartPath,
   medalsPath,
   menuAnchorPos,

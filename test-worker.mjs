@@ -948,31 +948,6 @@ try {
   }
   console.log('GET /api/scan/:watchId ok');
 
-  // --- GET /api/clubs: the club index, a temporary shim for an open app
-  // whose app.js still asks for it (docs/shims.md) ---
-  {
-    const r = await api('/api/clubs');
-    assert.equal(r.status, 200);
-    assert.equal(r.headers.get('x-clubs'), '3');
-    const { clubs } = await r.json();
-    assert.deepEqual(
-      clubs,
-      [
-        { id: '1', name: 'Demon Urheilijat', nameShort: 'DemU' },
-        { id: '2', name: 'Malliseura', nameShort: 'MalV' },
-        { id: '3', name: 'Testiseura', nameShort: LISTED_SHORT },
-      ],
-      'the picker gets objects, not the stored positional rows',
-    );
-
-    const post = await api('/api/clubs', { method: 'POST', body: '{}' });
-    assert.equal(post.status, 405, 'the index is read-only over HTTP — it is written by roster builds only');
-
-    const unauthed = await fetch(`${BASE}/api/clubs`);
-    assert.equal(unauthed.status, 403, 'the x-kisat-client gate covers this route like every other /api one');
-  }
-  console.log('GET /api/clubs ok');
-
   // --- GET /api/search: the create and edit sheets' search. A named meet's
   // entrants come first, off its digest, so a keystroke builds no roster ---
   {
@@ -1674,7 +1649,7 @@ try {
     assert.equal(post.status, 405);
     assert.match(post.headers.get('allow') || '', /GET/);
 
-    assert.equal((await bare('/api/clubs')).status, 403, 'the /api/ gate still bites');
+    assert.equal((await bare('/api/meets')).status, 403, 'a route under /api/ requires the x-kisat-client header');
   }
   console.log('GET /calendar.json ok');
 
@@ -1777,26 +1752,12 @@ try {
       /property="og:title" content="Digestikisat · Juoksut"/,
       'served from the seeded calendar here as well',
     );
-    // A shared /aidat link redirects with its query until its shim goes
-    // (docs/shims.md). /valineet is not a path.
-    const old = await fetch(`${BASE}/aidat?mode=juoksut`, { redirect: 'manual' });
-    assert.equal(old.status, 302);
-    assert.equal(old.headers.get('location'), `${BASE}/mitat?mode=juoksut`);
-    // A day's D.M.YYYY path redirects to its YYYY-MM-DD one until its shim goes.
-    for (const [path, to] of [
-      ['/c/99001/d/8.8.2026?mode=kisat', '/c/99001/d/2026-08-08?mode=kisat'],
-      ['/c/demo/aidat/8.8.2026', '/c/demo/aidat/2026-08-08'],
-    ]) {
-      const oldDay = await fetch(`${BASE}${path}`, { redirect: 'manual' });
-      assert.equal(oldDay.status, 302, path);
-      assert.equal(oldDay.headers.get('location'), `${BASE}${to}`);
-    }
-    assert.equal((await fetch(`${BASE}/valineet`)).status, 404);
+    // The fragment of /mitat names the table, and no table has a path of its own.
+    for (const path of ['/aidat', '/valineet']) assert.equal((await fetch(`${BASE}${path}`)).status, 404, path);
 
     // --- and one /api route on this host, the rest closed ---
     // These carry the client header, so each 404 is the host's gate.
     for (const path of [
-      '/api/clubs',
       '/api/search?q=mitt',
       '/api/meets',
       '/api/roster/demo',

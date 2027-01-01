@@ -1,4 +1,4 @@
-import { MASTERS_MIN_AGE, ageOrder, startAge } from './ages.js';
+import { MASTERS_MIN_AGE, ageOrder } from './ages.js';
 import { multiEventLeg } from './combined.js';
 import { followedKey } from './results.js';
 import { classlessStart, filedStart, parseEventName, rowClassAge } from './schedule.js';
@@ -271,10 +271,7 @@ const foldEvent = (s) =>
     .replace(/\s+/gu, '');
 function coversStart(cover, start) {
   if (!cover) return true;
-  // A stored cover or chip can name a masters' row by its filed Age 30 and not
-  // by its class. This shim is temporary (docs/shims.md).
-  const filed = startAge(start) === MASTERS_MIN_AGE && cover.ages?.includes(MASTERS_MIN_AGE);
-  if (cover.ages && !cover.ages.includes(rowClassAge(start)) && !filed) return false;
+  if (cover.ages && !cover.ages.includes(rowClassAge(start))) return false;
   const event = multiEventLeg(start?.EventName)?.kind ?? parseEventName(start?.EventName).event;
   return !cover.events || coversEvent(cover.events, event);
 }

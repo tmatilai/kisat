@@ -43,7 +43,6 @@ import {
   keyringPairs,
   layerCloseAction,
   layerPopAction,
-  legacyDayPath,
   medalStartPath,
   medalsPath,
   menuAnchorPos,
@@ -265,15 +264,7 @@ test('parseRoute', () => {
   assert.equal(dayPath('demo', '8.8.2026'), '/c/demo/d/2026-08-08');
   assert.equal(parseRoute(dayPath('demo', '31.12.2026')).date, '31.12.2026');
   assert.equal(parseRoute(hurdleSheetPath('demo', '7.8.2026')).date, '7.8.2026');
-  assert.equal(parseRoute('/c/demo/d/8.8.2026').view, 'home', 'the Worker redirects the D.M.YYYY path');
-  // Temporary: a day's D.M.YYYY path redirects to its YYYY-MM-DD one
-  // (legacyDayPath, docs/shims.md).
-  assert.deepEqual(
-    ['/c/20224/d/8.8.2026', '/c/demo/aidat/31.12.2026', '/c/demo/d/2026-08-08', '/c/demo/g/8.8.2026'].map(
-      legacyDayPath,
-    ),
-    ['/c/20224/d/2026-08-08', '/c/demo/aidat/2026-12-31', null, null],
-  );
+  assert.equal(parseRoute('/c/demo/d/8.8.2026').view, 'home', 'a day is YYYY-MM-DD');
   assert.equal(parseRoute('/c/demo/aidat').view, 'home', 'no dateless form');
   // The table page has its own path and fragment (renderHurdleTable,
   // app/tables.js).
@@ -393,9 +384,7 @@ test('parseRoute', () => {
     'the picked club after it',
   );
   assert.equal(cupPath('20354'), '/c/20354/cup');
-  // Temporary: a club's page shared before 2026-09-17 reads as the pick
-  // (docs/shims.md).
-  assert.deepEqual(parseRoute('/c/20354/cup/4121'), { view: 'cup', compId: '20354', club: '4121' });
+  assert.equal(parseRoute('/c/20354/cup/4121').view, 'home', 'a club needs its /s/ segment');
   assert.equal(parseRoute('/c/20354/cup/s').view, 'home', 'no club named');
   assert.deepEqual(parseRoute('/c/20354/mitalit'), { view: 'medals', compId: '20354', ages: [], club: null });
   assert.deepEqual(
@@ -1039,16 +1028,6 @@ test('compViewState/compViewUpdate', () => {
   );
   list = compViewUpdate(list, 'c1', { scopes: [] });
   assert.deepEqual(compViewState(list, 'c1').scopes, [], 'chosen none is not unset');
-  // Temporary: a choice stored as piirit ids reads as scopes (docs/shims.md).
-  assert.deepEqual(compViewState([{ compId: 'c1', piirit: ['helsy', 'naid'] }], 'c1').scopes, [
-    { id: 'helsy', cover: null },
-    { id: 'naid', cover: null },
-  ]);
-  assert.equal(
-    'piirit' in compViewUpdate([{ compId: 'c1', piirit: ['helsy'] }], 'c1', { mode: 'all' })[0],
-    false,
-    'written back as scopes',
-  );
   // Only a stored false folds the Ottelut section.
   assert.equal(compViewState([{ compId: 'c1', mode: 'all' }], 'c1').ottelut, true);
   assert.equal(compViewState([{ compId: 'c1', ottelut: false }], 'c1').ottelut, false);

@@ -1,8 +1,7 @@
 // Checks the whole hurdle table, /mitat#/aidat (renderHurdleTable,
 // app/tables.js; docs/hurdles.md, "The table page"), and the links to it in
-// both modes. test/hurdles.test.mjs tests hurdleTableSections. It loads
-// /mitat and /aidat as pages, and only the Worker answers a path, so this
-// needs the Worker.
+// both modes. test/hurdles.test.mjs tests hurdleTableSections. This
+// probe needs the Worker, which serves the page at /mitat.
 //   dev/probe.html?probe=probe-aitataulukko&url=mitat%3Fmode%3Djuoksut
 // A probe cannot read the page count. A print has a page per table with a
 // class chosen, two for the whole outdoor sheet and three for both sheets
@@ -271,11 +270,10 @@ export default async function probe({ frame, W, log, ok, wait, appJs, libJs, set
   doc().querySelector('.sheet-close').click();
   await settle();
 
-  // --- Kisat mode serves the page too (docs/juoksut.md), and a shared
-  // /aidat link lands on it with its fragment (docs/shims.md) ---
-  await reload('/aidat#/12');
+  // --- Kisat mode serves the page too (docs/juoksut.md) ---
+  await reload('/mitat#/12');
   ok(
-    'Kisat mode renders the table, off the old link',
+    'Kisat mode renders the table',
     doc().getElementById('title').textContent.startsWith('Aita- ja välinemitat') &&
       W.location.pathname === '/mitat' &&
       W.location.hash === '#/12' &&
